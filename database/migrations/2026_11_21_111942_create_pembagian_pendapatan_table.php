@@ -23,7 +23,7 @@ return new class extends Migration
 
             $table->foreign('id_pembayaran')
                 ->references('id_pembayaran')
-                ->on('pembayaran')
+                ->on('pembayarans')
                 ->restrictOnDelete();
 
             $table->foreign('id_user')
