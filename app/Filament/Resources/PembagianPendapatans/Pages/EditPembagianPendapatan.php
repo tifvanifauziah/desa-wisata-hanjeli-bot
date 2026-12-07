@@ -5,6 +5,7 @@ namespace App\Filament\Resources\PembagianPendapatans\Pages;
 use App\Filament\Resources\PembagianPendapatans\PembagianPendapatanResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Facades\Auth;
 
 class EditPembagianPendapatan extends EditRecord
 {
@@ -13,7 +14,8 @@ class EditPembagianPendapatan extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->visible(fn () => Auth::user()?->isAdmin() ?? false),
         ];
     }
 }

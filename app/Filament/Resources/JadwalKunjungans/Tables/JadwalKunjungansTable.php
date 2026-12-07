@@ -5,6 +5,8 @@ namespace App\Filament\Resources\JadwalKunjungans\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -17,20 +19,21 @@ class JadwalKunjungansTable
             ->columns([
                 TextColumn::make('id_jadwal')
                     ->label('ID Jadwal')
-                    ->sortable(),
+                    ->rowIndex(),
 
                 TextColumn::make('tanggal')
                     ->label('Tanggal Kunjungan')
                     ->date('d M Y')
+                    ->searchable()
                     ->sortable(),
 
                 TextColumn::make('status_jadwal')
                     ->label('Status Jadwal')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
+                    ->searchable()
+                    ->color(fn (string $state): string => match (strtolower($state)) {
                         'tersedia' => 'success',
                         'penuh' => 'warning',
-                        'ditutup' => 'danger',
                         default => 'gray',
                     }),
             ])
@@ -38,18 +41,28 @@ class JadwalKunjungansTable
                 SelectFilter::make('status_jadwal')
                     ->label('Status Jadwal')
                     ->options([
-                        'tersedia' => 'Tersedia',
-                        'penuh' => 'Penuh',
-                        'ditutup' => 'Ditutup',
+                        'Tersedia' => 'Tersedia',
+                        'Penuh' => 'Penuh',
                     ]),
             ])
             ->recordActions([
+                ViewAction::make()
+                    ->label('View')
+                    ->color('info'),
+
                 EditAction::make(),
+
+                DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+            ])
+            ->paginated([10, 25, 50])
+            ->defaultPaginationPageOption(10)
+            ->extraAttributes([
+                'class' => 'jadwal-kunjungan-table',
             ]);
     }
 }

@@ -9,7 +9,6 @@ use Filament\Resources\Pages\EditRecord;
 class EditIndikatorSdg extends EditRecord
 {
     protected static string $resource = IndikatorSdgResource::class;
-
     protected function getHeaderActions(): array
     {
         return [

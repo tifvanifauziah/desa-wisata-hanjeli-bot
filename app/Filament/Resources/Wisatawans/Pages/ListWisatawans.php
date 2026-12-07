@@ -5,10 +5,13 @@ namespace App\Filament\Resources\Wisatawans\Pages;
 use App\Filament\Resources\Wisatawans\WisatawanResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Enums\Width;
 
 class ListWisatawans extends ListRecords
 {
     protected static string $resource = WisatawanResource::class;
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected function getHeaderActions(): array
     {

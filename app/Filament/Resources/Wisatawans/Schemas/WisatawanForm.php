@@ -26,6 +26,13 @@ class WisatawanForm
                     ->unique(ignoreRecord: true)
                     ->maxLength(255),
 
+                TextInput::make('no_telp')
+                    ->label('Nomor WhatsApp')
+                    ->placeholder('Contoh: 081234567890')
+                    ->tel()
+                    ->required()
+                    ->maxLength(20),
+
                 Textarea::make('alamat')
                     ->label('Alamat')
                     ->placeholder('Masukkan alamat wisatawan')

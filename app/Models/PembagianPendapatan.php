@@ -13,7 +13,6 @@ class PembagianPendapatan extends Model
     protected $primaryKey = 'id_pembagian';
 
     protected $fillable = [
-        'id_pembayaran',
         'id_user',
         'periode',
         'total_pendapatan',
@@ -25,15 +24,7 @@ class PembagianPendapatan extends Model
         'tanggal_perhitungan' => 'date',
     ];
 
-    public function pembayaran(): BelongsTo
-    {
-        return $this->belongsTo(
-            Pembayaran::class,
-            'id_pembayaran',
-            'id_pembayaran'
-        );
-    }
-
+    // Relasi ke User / Petugas Keuangan
     public function user(): BelongsTo
     {
         return $this->belongsTo(
@@ -43,6 +34,7 @@ class PembagianPendapatan extends Model
         );
     }
 
+    // Relasi ke Detail Pembagian Pendapatan
     public function detailPembagianPendapatan(): HasMany
     {
         return $this->hasMany(
@@ -50,5 +42,21 @@ class PembagianPendapatan extends Model
             'id_pembagian',
             'id_pembagian'
         );
+    }
+
+    // Mengambil bulan dari periode (YYYY-MM)
+    public function getBulanAttribute(): ?string
+    {
+        return $this->periode
+            ? substr($this->periode, 5, 2)
+            : null;
+    }
+
+    // Mengambil tahun dari periode (YYYY-MM)
+    public function getTahunAttribute(): ?string
+    {
+        return $this->periode
+            ? substr($this->periode, 0, 4)
+            : null;
     }
 }

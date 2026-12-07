@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -13,14 +14,12 @@ class Layanan extends Model
 
     protected $fillable = [
         'nama_layanan',
-        'harga',
         'id_pihak_penerima',
+        'id_kategori_layanan',
     ];
 
-    protected $casts = [
-        'harga' => 'decimal:2',
-    ];
 
+    // Relasi ke Pihak Penerima
     public function pihakPenerima(): BelongsTo
     {
         return $this->belongsTo(
@@ -30,6 +29,17 @@ class Layanan extends Model
         );
     }
 
+    // Relasi ke Kategori Layanan
+    public function kategoriLayanan(): BelongsTo
+    {
+        return $this->belongsTo(
+            KategoriLayanan::class,
+            'id_kategori_layanan',
+            'id_kategori_layanan'
+        );
+    }
+
+    // Relasi ke Detail Paket Wisata
     public function detailPaketWisata(): HasMany
     {
         return $this->hasMany(

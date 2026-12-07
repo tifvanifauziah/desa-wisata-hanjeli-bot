@@ -14,30 +14,56 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class PembagianPendapatanResource extends Resource
 {
     protected static ?string $model = PembagianPendapatan::class;
 
-    protected static string|BackedEnum|null $navigationIcon =
-        Heroicon::OutlinedBanknotes;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartPie;
 
-    protected static string|UnitEnum|null $navigationGroup =
-        'Transaksi';
+    protected static string|UnitEnum|null $navigationGroup = 'Transaksi Wisata';
 
-    protected static ?string $navigationLabel =
-        'Pembagian Pendapatan';
+    protected static ?string $navigationLabel = 'Pembagian Pendapatan';
 
-    protected static ?string $modelLabel =
-        'Pembagian Pendapatan';
+    protected static ?string $modelLabel = 'Pembagian Pendapatan';
 
-    protected static ?string $pluralModelLabel =
-        'Pembagian Pendapatan';
+    protected static ?string $pluralModelLabel = 'Pembagian Pendapatan';
 
-    protected static ?string $recordTitleAttribute =
-        'id_pembagian';
+    protected static ?int $navigationSort = 3;
 
-    protected static ?int $navigationSort = 1;
+    // Admin dan Petugas Keuangan boleh mengakses menu
+    public static function canViewAny(): bool
+    {
+        return Auth::user()?->isAdmin()
+            || Auth::user()?->isPetugasKeuangan();
+    }
+
+    // Admin dan Petugas Keuangan boleh menambahkan data
+    public static function canCreate(): bool
+    {
+        return Auth::user()?->isAdmin()
+            || Auth::user()?->isPetugasKeuangan();
+    }
+
+    // Admin dan Petugas Keuangan boleh mengedit data
+    public static function canEdit(Model $record): bool
+    {
+        return Auth::user()?->isAdmin()
+            || Auth::user()?->isPetugasKeuangan();
+    }
+
+    // Hanya Admin yang boleh menghapus data
+    public static function canDelete(Model $record): bool
+    {
+        return Auth::user()?->isAdmin() ?? false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return Auth::user()?->isAdmin() ?? false;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -59,7 +85,6 @@ class PembagianPendapatanResource extends Resource
         return [
             'index' => ListPembagianPendapatans::route('/'),
             'create' => CreatePembagianPendapatan::route('/create'),
-            'edit' => EditPembagianPendapatan::route('/{record}/edit'),
         ];
     }
 }

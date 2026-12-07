@@ -16,10 +16,6 @@ class LayananInfolist
                 TextEntry::make('nama_layanan')
                     ->label('Nama Layanan'),
 
-                TextEntry::make('harga')
-                    ->label('Harga Layanan')
-                    ->money('IDR'),
-
                 TextEntry::make('pihakPenerima.nama_pihak')
                     ->label('Pihak Penerima'),
             ]);

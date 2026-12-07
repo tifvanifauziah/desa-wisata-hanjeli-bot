@@ -13,21 +13,16 @@ class HasilPrediksiSdgInfolist
             ->components([
                 TextEntry::make('id_prediksi')
                     ->label('ID Prediksi'),
-
                 TextEntry::make('id_indikator')
                     ->label('ID Indikator'),
-
                 TextEntry::make('periode')
                     ->label('Periode Prediksi'),
-
                 TextEntry::make('nilai_prediksi')
                     ->label('Nilai Prediksi')
                     ->numeric(decimalPlaces: 2),
-
                 TextEntry::make('tanggal_dibuat')
                     ->label('Tanggal Dibuat')
                     ->date('d M Y'),
-
                 TextEntry::make('keterangan')
                     ->label('Keterangan')
                     ->placeholder('Tidak ada keterangan')

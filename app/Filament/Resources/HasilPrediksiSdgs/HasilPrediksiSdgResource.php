@@ -2,43 +2,59 @@
 
 namespace App\Filament\Resources\HasilPrediksiSdgs;
 
-use App\Filament\Resources\HasilPrediksiSdgs\Pages\CreateHasilPrediksiSdg;
-use App\Filament\Resources\HasilPrediksiSdgs\Pages\EditHasilPrediksiSdg;
 use App\Filament\Resources\HasilPrediksiSdgs\Pages\ListHasilPrediksiSdgs;
-use App\Filament\Resources\HasilPrediksiSdgs\Pages\ViewHasilPrediksiSdg;
-use App\Filament\Resources\HasilPrediksiSdgs\Schemas\HasilPrediksiSdgForm;
-use App\Filament\Resources\HasilPrediksiSdgs\Schemas\HasilPrediksiSdgInfolist;
 use App\Filament\Resources\HasilPrediksiSdgs\Tables\HasilPrediksiSdgsTable;
 use App\Models\HasilPrediksiSdg;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class HasilPrediksiSdgResource extends Resource
 {
     protected static ?string $model = HasilPrediksiSdg::class;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPresentationChartLine;
+    protected static ?string $navigationLabel = 'Hasil Prediksi SDGs';
+    protected static string|UnitEnum|null $navigationGroup = 'Monitoring dan Evaluasi SDGs';
+    protected static ?int $navigationSort = 2;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
-
-    protected static ?string $navigationLabel = 'Hasil Prediksi SDG';
-
-    protected static string|UnitEnum|null $navigationGroup = 'Laporan';
-
-    protected static ?int $navigationSort = 1;
-
-    protected static ?string $recordTitleAttribute = 'id_prediksi';
-
-    public static function form(Schema $schema): Schema
+    public static function canViewAny(): bool
     {
-        return HasilPrediksiSdgForm::configure($schema);
+        return Auth::user()?->isAdmin() ?? false;
     }
 
-    public static function infolist(Schema $schema): Schema
+    public static function shouldRegisterNavigation(): bool
     {
-        return HasilPrediksiSdgInfolist::configure($schema);
+        return Auth::user()?->isAdmin() ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return false;
     }
 
     public static function table(Table $table): Table
@@ -55,9 +71,6 @@ class HasilPrediksiSdgResource extends Resource
     {
         return [
             'index' => ListHasilPrediksiSdgs::route('/'),
-            'create' => CreateHasilPrediksiSdg::route('/create'),
-            'view' => ViewHasilPrediksiSdg::route('/{record}'),
-            'edit' => EditHasilPrediksiSdg::route('/{record}/edit'),
         ];
     }
 }

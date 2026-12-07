@@ -2,9 +2,12 @@
 
 namespace App\Filament\Resources\PengukuranSdgs\Schemas;
 
+use App\Models\IndikatorSdg;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class PengukuranSdgForm
@@ -13,34 +16,112 @@ class PengukuranSdgForm
     {
         return $schema
             ->components([
+
+                // PILIH INDIKATOR SDGs
                 Select::make('id_indikator')
-                    ->label('Indikator SDG')
-                    ->relationship('indikator', 'nama_indikator')
+                    ->label('Indikator SDGs')
+                    ->options(
+                        fn () => IndikatorSdg::orderBy('id_indikator')
+                            ->pluck('nama_indikator', 'id_indikator')
+                    )
                     ->searchable()
                     ->preload()
-                    ->required(),
+                    ->live()
+                    ->required()
+                    ->afterStateUpdated(function ($state, Set $set) {
+                        $set('nilai', null);
+                        $set('keterangan', null);
+                    })
+                    ->columnSpanFull(),
 
-                Select::make('id_pemesanan')
-                    ->label('Pemesanan')
-                    ->relationship('pemesanan', 'id_pemesanan')
-                    ->searchable()
-                    ->preload()
-                    ->required(),
+                // JENIS PERIODE
+                Select::make('jenis_periode')
+                    ->label('Jenis Periode')
+                    ->options([
+                        'bulanan' => 'Bulanan',
+                        'tahunan' => 'Tahunan',
+                    ])
+                    ->live()
+                    ->required()
+                    ->afterStateUpdated(function ($state, Set $set) {
+                        if ($state === 'tahunan') {
+                            $set('bulan', null);
+                        }
 
-                TextInput::make('periode')
-                    ->label('Periode')
-                    ->placeholder('Contoh: Januari 2026')
-                    ->required(),
+                        $set('nilai', null);
+                        $set('keterangan', null);
+                    }),
 
-                Textarea::make('keterangan')
-                    ->label('Keterangan')
-                    ->rows(3),
+                // PILIH BULAN
+                Select::make('bulan')
+                    ->label('Bulan Pengukuran')
+                    ->options([
+                        1 => 'Januari',
+                        2 => 'Februari',
+                        3 => 'Maret',
+                        4 => 'April',
+                        5 => 'Mei',
+                        6 => 'Juni',
+                        7 => 'Juli',
+                        8 => 'Agustus',
+                        9 => 'September',
+                        10 => 'Oktober',
+                        11 => 'November',
+                        12 => 'Desember',
+                    ])
+                    ->visible(fn (Get $get) =>
+                        $get('jenis_periode') === 'bulanan'
+                    )
+                    ->required(fn (Get $get) =>
+                        $get('jenis_periode') === 'bulanan'
+                    )
+                    ->live()
+                    ->afterStateUpdated(function ($state, Set $set) {
+                        $set('nilai', null);
+                        $set('keterangan', null);
+                    }),
 
-                TextInput::make('nilai')
-                    ->label('Nilai')
+                // TAHUN
+                TextInput::make('tahun')
+                    ->label('Tahun')
                     ->numeric()
-                    ->step(0.01)
-                    ->required(),
-            ]);
+                    ->default((int) now()->year)
+                    ->minValue(2000)
+                    ->maxValue(2100)
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(function ($state, Set $set) {
+                        $set('nilai', null);
+                        $set('keterangan', null);
+                    }),
+
+                // HASIL PENGUKURAN
+                TextInput::make('nilai')
+                    ->label('Hasil Pengukuran')
+                    ->formatStateUsing(fn ($state) =>
+                        $state !== null
+                            ? number_format((float) $state, 0, ',', '.')
+                            : null
+                    )
+                    ->dehydrateStateUsing(fn ($state) =>
+                        $state !== null
+                            ? str_replace('.', '', (string) $state)
+                            : null
+                    )
+                    ->readOnly()
+                    ->dehydrated()
+                    ->placeholder('Dihitung otomatis oleh sistem'),
+
+                // KETERANGAN
+                Textarea::make('keterangan')
+                    ->label('Keterangan Hasil')
+                    ->rows(3)
+                    ->readOnly()
+                    ->dehydrated()
+                    ->placeholder('Keterangan dihasilkan otomatis oleh sistem')
+                    ->columnSpanFull(),
+
+            ])
+            ->columns(2);
     }
 }

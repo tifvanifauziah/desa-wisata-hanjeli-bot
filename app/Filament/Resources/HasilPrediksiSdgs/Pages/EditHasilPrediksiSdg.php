@@ -10,7 +10,6 @@ use Filament\Resources\Pages\EditRecord;
 class EditHasilPrediksiSdg extends EditRecord
 {
     protected static string $resource = HasilPrediksiSdgResource::class;
-
     protected function getHeaderActions(): array
     {
         return [

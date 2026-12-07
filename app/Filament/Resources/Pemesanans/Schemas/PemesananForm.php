@@ -6,6 +6,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use App\Models\JadwalKunjungan;
 
 class PemesananForm
 {
@@ -14,7 +15,7 @@ class PemesananForm
         return $schema
             ->components([
                 Select::make('id_wisatawan')
-                    ->label('Wisatawan')
+                    ->label('Nama Pemesanan')
                     ->relationship('wisatawan', 'nama')
                     ->searchable()
                     ->preload()
@@ -22,7 +23,15 @@ class PemesananForm
 
                 Select::make('id_jadwal')
                     ->label('Jadwal Kunjungan')
-                    ->relationship('jadwalKunjungan', 'tanggal')
+                    ->options(fn () => JadwalKunjungan::query()
+                        ->orderBy('tanggal')
+                        ->get()
+                        ->mapWithKeys(fn ($jadwal) => [
+                            $jadwal->id_jadwal => $jadwal->tanggal
+                                ->translatedFormat('d F Y'),
+                        ])
+                        ->toArray()
+                    )
                     ->searchable()
                     ->preload()
                     ->required(),
@@ -53,12 +62,11 @@ class PemesananForm
                 Select::make('status_pemesanan')
                     ->label('Status Pemesanan')
                     ->options([
-                        'menunggu' => 'Menunggu',
-                        'dikonfirmasi' => 'Dikonfirmasi',
-                        'selesai' => 'Selesai',
-                        'dibatalkan' => 'Dibatalkan',
+                        'Menunggu Pembayaran' => 'Menunggu Pembayaran',
+                        'Selesai' => 'Selesai',
+                        'Dibatalkan' => 'Dibatalkan',
                     ])
-                    ->default('menunggu')
+                    ->default('Menunggu Pembayaran')
                     ->required(),
             ]);
     }

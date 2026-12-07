@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Pembayarans\Pages;
 use App\Filament\Resources\Pembayarans\PembayaranResource;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Support\Facades\Auth;
 
 class ViewPembayaran extends ViewRecord
 {
@@ -13,7 +14,10 @@ class ViewPembayaran extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make(),
+            EditAction::make()
+                ->visible(
+                    fn () => Auth::user()?->isAdmin() ?? false
+                ),
         ];
     }
 }
