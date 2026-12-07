@@ -12,8 +12,10 @@ class HasilPrediksiSdg extends Model
 
     protected $fillable = [
         'id_indikator',
+        'nama_indikator',
         'periode',
         'nilai_prediksi',
+        'jumlah_periode',
         'tanggal_dibuat',
         'keterangan',
     ];
@@ -22,6 +24,7 @@ class HasilPrediksiSdg extends Model
     {
         return [
             'nilai_prediksi' => 'decimal:2',
+            'jumlah_periode' => 'integer',
             'tanggal_dibuat' => 'date',
         ];
     }

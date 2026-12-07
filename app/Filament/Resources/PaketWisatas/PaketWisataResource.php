@@ -14,16 +14,16 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class PaketWisataResource extends Resource
 {
     protected static ?string $model = PaketWisata::class;
 
-    protected static string|BackedEnum|null $navigationIcon =
-        Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
 
-    protected static string|UnitEnum|null $navigationGroup =
-        'Master Data';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
 
     protected static ?string $navigationLabel = 'Paket Wisata';
 
@@ -33,7 +33,42 @@ class PaketWisataResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'nama_paket';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
+
+    // Hanya Admin yang boleh melihat daftar Paket Wisata
+    public static function canViewAny(): bool
+    {
+        return Auth::user()?->isAdmin() ?? false;
+    }
+
+    // Sembunyikan menu dari Petugas Keuangan
+    public static function shouldRegisterNavigation(): bool
+    {
+        return Auth::user()?->isAdmin() ?? false;
+    }
+
+    // Hanya Admin yang boleh menambahkan
+    public static function canCreate(): bool
+    {
+        return Auth::user()?->isAdmin() ?? false;
+    }
+
+    // Hanya Admin yang boleh mengedit
+    public static function canEdit(Model $record): bool
+    {
+        return Auth::user()?->isAdmin() ?? false;
+    }
+
+    // Hanya Admin yang boleh menghapus
+    public static function canDelete(Model $record): bool
+    {
+        return Auth::user()?->isAdmin() ?? false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return Auth::user()?->isAdmin() ?? false;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -55,7 +90,6 @@ class PaketWisataResource extends Resource
         return [
             'index' => ListPaketWisatas::route('/'),
             'create' => CreatePaketWisata::route('/create'),
-            'edit' => EditPaketWisata::route('/{record}/edit'),
         ];
     }
 }

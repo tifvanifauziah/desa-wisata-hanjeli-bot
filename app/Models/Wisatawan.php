@@ -13,6 +13,7 @@ class Wisatawan extends Model
     protected $fillable = [
         'nama',
         'email',
+        'no_telp',
         'alamat',
         'telegram_chat_id',
     ];

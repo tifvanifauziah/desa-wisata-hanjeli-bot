@@ -13,7 +13,11 @@ class DetailPembagianPendapatan extends Model
 
     protected $fillable = [
         'id_pembagian',
+        'id_pemesanan',
+        'id_layanan',
         'id_pihak_penerima',
+        'nama_layanan',
+        'nama_pihak_penerima',
         'nominal_bagian',
     ];
 
@@ -27,6 +31,24 @@ class DetailPembagianPendapatan extends Model
             PembagianPendapatan::class,
             'id_pembagian',
             'id_pembagian'
+        );
+    }
+
+    public function pemesanan(): BelongsTo
+    {
+        return $this->belongsTo(
+            Pemesanan::class,
+            'id_pemesanan',
+            'id_pemesanan'
+        );
+    }
+
+    public function layanan(): BelongsTo
+    {
+        return $this->belongsTo(
+            Layanan::class,
+            'id_layanan',
+            'id_layanan'
         );
     }
 

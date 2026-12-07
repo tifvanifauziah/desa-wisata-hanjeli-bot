@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -17,17 +18,14 @@ class UsersTable
             ->columns([
                 TextColumn::make('id')
                     ->label('ID User')
-                    ->sortable(),
-
+                    ->rowIndex(),
                 TextColumn::make('name')
                     ->label('Nama Pengguna')
                     ->searchable()
                     ->sortable(),
-
                 TextColumn::make('email')
                     ->label('Email')
                     ->searchable(),
-
                 TextColumn::make('role')
                     ->label('Role')
                     ->badge()
@@ -36,22 +34,28 @@ class UsersTable
                         'Keuangan' => 'warning',
                         default => 'gray',
                     }),
-                TextColumn::make('id')->label('ID User'),
-                TextColumn::make('name')->label('Nama Pengguna'),
-                TextColumn::make('email')->label('Email'),
             ])
-        
+
             ->filters([
-                //
+
             ])
             ->recordActions([
-
+                ViewAction::make()
+                    ->label('View')
+                    ->color('info'),
+                EditAction::make(),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+            ])
+
+            ->paginated([10, 25, 50])
+            ->defaultPaginationPageOption(10)
+            ->extraAttributes([
+                'class' => 'users-table',
             ]);
     }
 }

@@ -1,0 +1,253 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\IndikatorSdg;
+use App\Models\Pemesanan;
+use App\Models\Pembayaran;
+use App\Models\PengukuranSdg;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Validation\ValidationException;
+
+class PengukuranSdgService
+{
+    /**
+     * Menghitung nilai indikator berdasarkan periode.
+     */
+    public function hitung(
+        int $idIndikator,
+        string $jenisPeriode,
+        int $tahun,
+        ?int $bulan = null
+    ): array {
+        if (!in_array($jenisPeriode, ['bulanan', 'tahunan'])) {
+            throw ValidationException::withMessages([
+                'data.jenis_periode' => 'Jenis periode tidak valid.',
+            ]);
+        }
+
+        if (
+            $jenisPeriode === 'bulanan' &&
+            ($bulan === null || $bulan < 1 || $bulan > 12)
+        ) {
+            throw ValidationException::withMessages([
+                'data.bulan' => 'Silakan pilih bulan pengukuran.',
+            ]);
+        }
+
+        $indikator = IndikatorSdg::findOrFail($idIndikator);
+
+        $tanggalMulai = $jenisPeriode === 'bulanan'
+            ? Carbon::create($tahun, $bulan, 1)->startOfMonth()
+            : Carbon::create($tahun, 1, 1)->startOfYear();
+
+        $tanggalSelesai = $jenisPeriode === 'bulanan'
+            ? $tanggalMulai->copy()->endOfMonth()
+            : $tanggalMulai->copy()->endOfYear();
+
+        $namaIndikator = strtolower(trim($indikator->nama_indikator));
+
+        $nilai = match (true) {
+            str_contains($namaIndikator, 'jumlah wisatawan') =>
+                $this->jumlahWisatawan($tanggalMulai, $tanggalSelesai),
+
+            str_contains($namaIndikator, 'jumlah pemesanan') =>
+                $this->jumlahPemesanan($tanggalMulai, $tanggalSelesai),
+
+            str_contains($namaIndikator, 'total pendapatan') =>
+                $this->totalPendapatan($tanggalMulai, $tanggalSelesai),
+
+            str_contains($namaIndikator, 'jumlah transaksi') =>
+                $this->jumlahTransaksi($tanggalMulai, $tanggalSelesai),
+
+            default => throw ValidationException::withMessages([
+                'data.id_indikator' =>
+                    'Indikator "' . $indikator->nama_indikator .
+                    '" belum memiliki rumus perhitungan otomatis.',
+            ]),
+        };
+
+        return [
+            'id_indikator' => $idIndikator,
+            'jenis_periode' => $jenisPeriode,
+            'bulan' => $jenisPeriode === 'bulanan' ? $bulan : null,
+            'tahun' => $tahun,
+            'nilai' => $nilai,
+            'keterangan' => $this->buatKeterangan(
+                $indikator->nama_indikator,
+                $jenisPeriode,
+                $bulan,
+                $tahun
+            ),
+        ];
+    }
+
+    /**
+     * Hanya memperbarui pengukuran yang sudah tersedia.
+     * Tidak membuat pengukuran baru jika datanya tidak ditemukan.
+     */
+    public function simpanAtauPerbarui(
+        int $idIndikator,
+        string $jenisPeriode,
+        int $tahun,
+        ?int $bulan = null
+    ): ?PengukuranSdg {
+        $hasil = $this->hitung(
+            $idIndikator,
+            $jenisPeriode,
+            $tahun,
+            $bulan
+        );
+
+        $pengukuran = PengukuranSdg::query()
+            ->where('id_indikator', $hasil['id_indikator'])
+            ->where('jenis_periode', $hasil['jenis_periode'])
+            ->where('tahun', $hasil['tahun'])
+            ->when(
+                $hasil['bulan'] === null,
+                fn ($query) => $query->whereNull('bulan'),
+                fn ($query) => $query->where('bulan', $hasil['bulan'])
+            )
+            ->first();
+
+        if (!$pengukuran) {
+            return null;
+        }
+
+        $pengukuran->update([
+            'nilai' => $hasil['nilai'],
+            'keterangan' => $hasil['keterangan'],
+        ]);
+
+        return $pengukuran;
+    }
+
+    /**
+     * Memperbarui pengukuran bulanan dan tahunan
+     * yang sudah tersedia berdasarkan tanggal sumber.
+     */
+    public function perbaruiIndikatorUntukTanggal(
+        int $idIndikator,
+        CarbonInterface|string $tanggal
+    ): void {
+        $tanggal = Carbon::parse($tanggal);
+
+        $this->simpanAtauPerbarui(
+            $idIndikator,
+            'bulanan',
+            (int) $tanggal->year,
+            (int) $tanggal->month
+        );
+
+        $this->simpanAtauPerbarui(
+            $idIndikator,
+            'tahunan',
+            (int) $tanggal->year,
+            null
+        );
+    }
+
+    /**
+     * Menghitung jumlah wisatawan yang benar-benar berkunjung.
+     */
+    private function jumlahWisatawan($mulai, $selesai): int
+    {
+        return (int) Pemesanan::query()
+            ->where('status_pemesanan', 'Selesai')
+            ->where('status_kunjungan', 'Terlaksana')
+            ->whereHas('jadwalKunjungan', function ($query) use ($mulai, $selesai) {
+                $query->whereBetween('tanggal', [
+                    $mulai->toDateString(),
+                    $selesai->toDateString(),
+                ]);
+            })
+            ->sum('jumlah_wisatawan');
+    }
+
+    /**
+     * Menghitung jumlah pemesanan yang selesai.
+     */
+    private function jumlahPemesanan($mulai, $selesai): int
+    {
+        return (int) Pemesanan::query()
+            ->where('status_pemesanan', 'Selesai')
+            ->whereHas('jadwalKunjungan', function ($query) use ($mulai, $selesai) {
+                $query->whereBetween('tanggal', [
+                    $mulai->toDateString(),
+                    $selesai->toDateString(),
+                ]);
+            })
+            ->count();
+    }
+
+    /**
+     * Menghitung total pendapatan dari pembayaran terverifikasi
+     * berdasarkan tanggal jadwal kunjungan.
+     *
+     * Contoh:
+     * Pembayaran Desember 2026 untuk kunjungan Januari 2027
+     * akan dihitung sebagai pendapatan Januari 2027.
+     */
+    private function totalPendapatan($mulai, $selesai): float
+    {
+        return (float) Pembayaran::query()
+            ->where('status_pembayaran', 'Terverifikasi')
+            ->whereHas('pemesanan.jadwalKunjungan', function ($query) use ($mulai, $selesai) {
+                $query->whereBetween('tanggal', [
+                    $mulai->toDateString(),
+                    $selesai->toDateString(),
+                ]);
+            })
+            ->sum('nominal');
+    }
+
+    /**
+     * Menghitung jumlah transaksi pembayaran terverifikasi
+     * berdasarkan tanggal pembayaran.
+     */
+    private function jumlahTransaksi($mulai, $selesai): int
+    {
+        return (int) Pembayaran::query()
+            ->where('status_pembayaran', 'Terverifikasi')
+            ->whereNotNull('tanggal_bayar')
+            ->whereBetween('tanggal_bayar', [
+                $mulai->copy()->startOfDay(),
+                $selesai->copy()->endOfDay(),
+            ])
+            ->count();
+    }
+
+    /**
+     * Membuat keterangan hasil pengukuran.
+     */
+    private function buatKeterangan(
+        string $namaIndikator,
+        string $jenisPeriode,
+        ?int $bulan,
+        int $tahun
+    ): string {
+        $namaBulan = [
+            1 => 'Januari',
+            2 => 'Februari',
+            3 => 'Maret',
+            4 => 'April',
+            5 => 'Mei',
+            6 => 'Juni',
+            7 => 'Juli',
+            8 => 'Agustus',
+            9 => 'September',
+            10 => 'Oktober',
+            11 => 'November',
+            12 => 'Desember',
+        ];
+
+        $periode = $jenisPeriode === 'bulanan'
+            ? ($namaBulan[$bulan] ?? '-') . ' ' . $tahun
+            : 'Tahun ' . $tahun;
+
+        return 'Hasil pengukuran indikator ' . $namaIndikator .
+            ' untuk periode ' . $periode .
+            ', dihitung otomatis berdasarkan data sistem.';
+    }
+}

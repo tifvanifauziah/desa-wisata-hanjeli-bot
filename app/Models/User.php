@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,7 +11,6 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $table = 'users';
-
     protected $primaryKey = 'id';
 
     protected $fillable = [
@@ -18,7 +18,6 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
-
     ];
 
     protected $hidden = [
@@ -33,5 +32,14 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'Admin';
+    }
+
+    public function isPetugasKeuangan(): bool
+    {
+        return $this->role === 'Keuangan';
+    }
 }
-?>

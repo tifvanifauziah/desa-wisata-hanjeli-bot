@@ -9,7 +9,6 @@ use Filament\Resources\Pages\ViewRecord;
 class ViewHasilPrediksiSdg extends ViewRecord
 {
     protected static string $resource = HasilPrediksiSdgResource::class;
-
     protected function getHeaderActions(): array
     {
         return [
