@@ -3,14 +3,14 @@
     <div class="siaga-brand-logo-wrapper">
         <img
             src="{{ asset('images/logoSIAga5.PNG') }}"
-            alt="Logo SIAGa5 Hub"
+            alt="Logo SIAga5 Hub"
             class="siaga-brand-logo"
         >
     </div>
 
     <div class="siaga-brand-text">
         <h1 class="siaga-brand-title">
-            SIAGa5 Hub
+            SIAga5 Hub
         </h1>
 
         <p class="siaga-brand-subtitle">
