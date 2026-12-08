@@ -97,7 +97,7 @@ class TelegramBotController extends Controller
                     $chatId,
                     (int) $matches[1],
                     false
-                );
+                               );
                 return response()->json(['status' => 'ok']);
             }
             if (preg_match('/^pilihpaket_(\d+)$/', $menu, $matches)) {
@@ -197,7 +197,7 @@ class TelegramBotController extends Controller
             if (preg_match('/^pilihjadwal_(\d+)$/', $menu, $matches)) {
                 $state = Cache::get($key);
                 $jadwal = JadwalKunjungan::where(
-                    'id_jadwal',
+                     'id_jadwal',
                     $matches[1]
                 )
                     ->where('status_jadwal', 'Tersedia')
@@ -297,7 +297,7 @@ class TelegramBotController extends Controller
 
                     $nominal = number_format(
                         (float) $pemesanan->total_biaya,
-                        0,
+                         0,
                         ',',
                         '.'
                     );
@@ -348,7 +348,7 @@ class TelegramBotController extends Controller
             if ($menu === 'batal_pemesanan') {
                 Cache::forget($key);
                 $this->sendMessage(
-                    $chatId,
+                      $chatId,
                     '❌ Pemesanan dibatalkan. Terima kasih telah menggunakan Bot Desa Wisata Hanjeli.'
                 );
 
@@ -397,7 +397,7 @@ class TelegramBotController extends Controller
                     'tanggal_bayar' => null,
                     'status_pembayaran' => 'Menunggu Pembayaran',
                     'bukti_pembayaran' => null,
-                    'metode_pembayaran' => $namaMetode,
+                     'metode_pembayaran' => $namaMetode,
                     'nominal' => $pemesanan->total_biaya,
                 ];
 
@@ -473,18 +473,34 @@ class TelegramBotController extends Controller
                     . "Desa Wisata Hanjeli merupakan destinasi wisata edukasi yang mengenalkan potensi tanaman hanjeli sebagai pangan lokal.\n\n"
                     . "Di sini pengunjung dapat mengenal pertanian, belajar mengolah hasil hanjeli, mengikuti kegiatan edukasi, serta menikmati pengalaman wisata berbasis budaya dan kehidupan masyarakat desa.",
                     
-                'bantuan' => "❓ PUSAT BANTUAN BOT HANJELI\n\n"
-                    . "ℹ️ Informasi Wisata: Informasi tentang Desa Wisata Hanjeli.\n\n"
-                    . "📍 Lokasi & Rute: Melihat lokasi wisata.\n\n"
-                    . "📝 Pemesanan Wisata: Melakukan pemesanan paket wisata.\n\n"
-                    . "🎒 Informasi Paket: Melihat detail paket wisata.\n\n"
-                    . "📅 Cek Jadwal: Melihat jadwal kunjungan.\n\n"
-                    . "📋 Riwayat Pesanan: Melihat riwayat pemesanan.",
+                'bantuan' => "❓ PUSAT BANTUAN DESA WISATA HANJELI\n\n"
+                    . "Jika Anda mengalami kendala atau membutuhkan informasi lebih lanjut, silakan hubungi pengelola resmi Desa Wisata Hanjeli melalui WhatsApp.\n\n"
+                    . "📌 Layanan bantuan:\n"
+                    . "• Informasi wisata\n"
+                    . "• Kendala pemesanan\n"
+                    . "• Kendala pembayaran\n"
+                    . "• Informasi paket dan jadwal kunjungan\n\n"
+                    . "Tekan tombol di bawah ini untuk menghubungi pengelola.\n\n"
+                    . "Terima kasih telah menggunakan Bot Desa Wisata Hanjeli! 🌾",
 
                 default => 'Maaf, menu tidak ditemukan.',
             };
-                $this->sendMessage($chatId, $reply);
-                return response()->json(['status' => 'ok']);
+
+            $keyboard = null;
+
+            if ($menu === 'bantuan') {
+                $keyboard = [
+                    'inline_keyboard' => [
+                        [[
+                            'text' => '📱 Hubungi Pengelola Hanjeli',
+                            'url' => 'https://wa.me/6282219452383',
+                        ]],
+                    ],
+                ];
+                   }
+
+            $this->sendMessage($chatId, $reply, $keyboard);
+            return response()->json(['status' => 'ok']);
             }
                 if (!$message) {
                 return response()->json(['status' => 'ok']);
@@ -581,7 +597,7 @@ class TelegramBotController extends Controller
             . uniqid()
             . '.'
             . $extension;
-        Storage::disk('public')->makeDirectory('bukti-pembayaran');
+             Storage::disk('public')->makeDirectory('bukti-pembayaran');
 
             $berhasilSimpan = Storage::disk('public')->put(
             $namaFile,
@@ -606,7 +622,9 @@ class TelegramBotController extends Controller
         );
         } catch (\Throwable $e) {
 
-     report($e);\Illuminate\Support\Facades\Log::error(
+     report($e);
+
+            \Illuminate\Support\Facades\Log::error(
         'GAGAL MEMPROSES FOTO PEMBAYARAN',
         [
             'chat_id' => $chatId,
@@ -679,7 +697,7 @@ class TelegramBotController extends Controller
 
         // MEMBATALKAN PROSES PEMESANAN
         if ($text === '/batal') {
-            $stateBatal = Cache::get($key);
+             $stateBatal = Cache::get($key);
 
             if (!empty($stateBatal['id_pemesanan'])) {
                 DB::transaction(function () use ($stateBatal) {
@@ -729,7 +747,7 @@ if ($wisatawan) {
 
         if ($state && ($state['step'] ?? '') === 'bukti_pembayaran') {
             $this->sendMessage(
-                $chatId,
+                 $chatId,
                 'Silakan kirim foto bukti pembayaran dalam bentuk gambar, bukan teks.'
             );
 
@@ -780,7 +798,7 @@ if ($wisatawan) {
 if (
     !filter_var($text, FILTER_VALIDATE_EMAIL) ||
     !preg_match('/^[a-zA-Z0-9._%+-]+@gmail\.com$/i', $text)
-) {
+    ) {
     $this->sendMessage(
         $chatId,
         '❌ Email tidak valid. Gunakan email Gmail dengan format nama@gmail.com.'
@@ -796,14 +814,6 @@ $this->sendMessage(
     $chatId,
     '📱 Silakan masukkan nomor WhatsApp aktif Anda.'
 );
-        
-            $state['email'] = strtolower($text);
-            $state['step'] = 'registrasi_no_telp';
-
-            $this->sendMessage(
-                $chatId,
-                '📱 Silakan masukkan nomor WhatsApp aktif Anda.'
-            );
 
         } elseif (($state['step'] ?? '') === 'registrasi_no_telp') {
             $nomor = preg_replace('/[\s-]/', '', $text);
@@ -887,7 +897,7 @@ $this->sendMessage(
             if (!ctype_digit($text) || (int) $text < 30) {
                 $this->sendMessage(
                     $chatId,
-                    'Jumlah wisatawan minimal adalah 30 pax. Silakan masukkan jumlah 30 orang atau lebih.'
+                            'Jumlah wisatawan minimal adalah 30 pax. Silakan masukkan jumlah 30 orang atau lebih.'
                 );
 
                 return response()->json(['status' => 'ok']);
@@ -937,7 +947,7 @@ $this->sendMessage(
                 ],
                 [
                     [
-                        'text' => '📝 Pemesanan Wisata',
+                            'text' => '📝 Pemesanan Wisata',
                         'callback_data' => 'pemesanan',
                     ],
                     [
@@ -987,7 +997,7 @@ $this->sendMessage(
         }
 
         $buttons = [];
-
+        
         foreach ($pakets as $paket) {
             $buttons[] = [[
                 'text' => $paket->nama_paket
@@ -1037,7 +1047,7 @@ $this->sendMessage(
             ',',
             '.'
         );
-        $reply .= "\n\n";
+         $reply .= "\n\n";
 
         $reply .= "<b>FASILITAS</b>\n";
 
@@ -1087,7 +1097,7 @@ $this->sendMessage(
                     [[
                         'text' => '↩️ Batal',
                         'callback_data' => 'batal_pilih_paket',
-                    ]],
+                                   ]],
                 ],
             ];
 
@@ -1187,7 +1197,7 @@ $this->sendMessage(
         $this->sendMessage($chatId, $reply);
     }
 
-    // ==========================================
+   // ==========================================
     // NOTIFIKASI STATUS PEMBAYARAN KE WISATAWAN
     // ==========================================
 
@@ -1238,7 +1248,7 @@ public static function notifyPaymentStatus(Pembayaran $pembayaran)
 
             if ($alasan === 'Alasan lainnya') {
                 $alasan = $pembayaran->keterangan_penolakan
-                    ?: 'Admin belum memberikan keterangan.';
+                         ?: 'Admin belum memberikan keterangan.';
             }
 
             $pesan = "❌ PEMBAYARAN BELUM DAPAT DIVERIFIKASI\n\n"
@@ -1287,7 +1297,7 @@ public static function notifyPaymentStatus(Pembayaran $pembayaran)
                 'text' => $pesan,
             ]
         );
-
+        
         $pesanTerkirim = $response->successful()
             && $response->json('ok') === true;
 
@@ -1387,7 +1397,7 @@ private static function sendETicket(
         $pdf = Pdf::loadView('pdf.e-ticket', [
             'pemesanan' => $pemesanan,
             'pembayaran' => $pembayaran,
-            'kodeTiket' => $kodeTiket,
+             'kodeTiket' => $kodeTiket,
             'qrCode' => $qrCode,
         ])->setPaper('a4', 'portrait');
 
@@ -1487,7 +1497,7 @@ private static function sendETicket(
             basename($photoPath)
         )->post(
             'https://api.telegram.org/bot'
-                . config('services.telegram.bot_token')
+              . config('services.telegram.bot_token')
                 . '/sendPhoto',
             [
                 'chat_id' => $chatId,
