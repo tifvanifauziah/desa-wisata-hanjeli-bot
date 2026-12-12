@@ -29,6 +29,33 @@ class LayanansTable
                     ->searchable()
                     ->sortable(),
 
+                // HARGA LAYANAN
+                TextColumn::make('harga')
+                    ->label('Harga')
+                    ->formatStateUsing(function ($state) {
+
+                        if (blank($state)) {
+                            return '';
+                        }
+
+                        return 'Rp ' . number_format(
+                            (float) $state,
+                            0,
+                            ',',
+                            '.'
+                        );
+                    })
+                    ->sortable(),
+
+                // SATUAN HARGA
+                TextColumn::make('satuanHarga.nama_satuan')
+                    ->label('Satuan Harga')
+                    ->placeholder('')
+                    ->badge()
+                    ->color('success')
+                    ->searchable()
+                    ->sortable(),
+
                 // KATEGORI LAYANAN
                 TextColumn::make('kategoriLayanan.nama_kategori')
                     ->label('Kategori Layanan')
@@ -58,7 +85,7 @@ class LayanansTable
                         // DATA BARU: ID JENIS PIHAK
                         return JenisPihak::find($state)
                             ?->nama_jenis_pihak
-                            ?? 'Jenis pihak tidak ditemukan';
+                            ?? '-';
                     })
                     ->badge()
                     ->color('info'),

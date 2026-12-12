@@ -4,6 +4,7 @@ namespace App\Filament\Resources\JadwalKunjungans\Schemas;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
 class JadwalKunjunganForm
@@ -14,15 +15,24 @@ class JadwalKunjunganForm
             ->components([
                 DatePicker::make('tanggal')
                     ->label('Tanggal Kunjungan')
+                    ->displayFormat('d/m/Y')
+                    ->native(false)
+                    ->locale('id')
                     ->required()
                     ->unique(
                         table: 'jadwal_kunjungan',
                         column: 'tanggal',
-                        ignoreRecord: true,
-                    )
+                        ignoreRecord: true,)
                     ->validationMessages([
-                        'unique' => 'Tanggal kunjungan tersebut sudah memiliki jadwal.',
-                    ]),
+                        'unique' => 'Tanggal kunjungan tersebut sudah memiliki jadwal.',]),
+
+                TextInput::make('kuota')
+                    ->label('Kuota Maksimal Pengunjung')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->required()
+                    ->suffix('Orang'),
 
                 Select::make('status_jadwal')
                     ->label('Status Jadwal')
@@ -31,7 +41,8 @@ class JadwalKunjunganForm
                         'Penuh' => 'Penuh',
                     ])
                     ->default('Tersedia')
-                    ->required(),
+                    ->required()
+                    ->helperText('Jadwal yang kuotanya habis akan otomatis ditampilkan sebagai Penuh.'),
             ]);
     }
 }

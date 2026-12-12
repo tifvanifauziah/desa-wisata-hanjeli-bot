@@ -10,91 +10,69 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\RawJs;
 
 class PaketWisataForm
 {
     public static function configure(Schema $schema): Schema
     {
-        $paketWisata = [
-            'One Day Trip' => [
-                'deskripsi' => 'Program eduwisata harian penuh aktivitas.',
-                'harga' => 250000,
-                'fasilitas' => implode("\n", [
-                    'Konsumsi',
-                    'Dokumentasi Kegiatan',
-                ]),
-            ],
-
-            '2D1N Hanjeli' => [
-                'deskripsi' => 'Paket menginap singkat sarat edukasi.',
-                'harga' => 550000,
-                'fasilitas' => implode("\n", [
-                    'Homestay / Penginapan Warga',
-                    'Konsumsi',
-                    'Tour Guide & Fasilitator Desa',
-                    'Dokumentasi Kegiatan',
-                ]),
-            ],
-
-            '3D2N Living With Hanjeli' => [
-                'deskripsi' => 'Experience, Empowerment, and Sustainability',
-                'harga' => 900000,
-                'fasilitas' => implode("\n", [
-                    'Homestay / Penginapan Asli Warga Desa',
-                    'Shuttle Lokal Transportasi Desa',
-                    'Tour Guide & Fasilitator Berpengalaman',
-                    'Tiket Masuk Wisata Geopark Ciletuh-Palabuhanratu',
-                    'Konsumsi',
-                ]),
-            ],
-        ];
-
         return $schema->components([
 
-            Select::make('nama_paket')
+            TextInput::make('nama_paket')
                 ->label('Nama Paket Wisata')
-                ->options([
-                    'One Day Trip' => 'One Day Trip',
-                    '2D1N Hanjeli' => '2D1N Hanjeli',
-                    '3D2N Living With Hanjeli' => '3D2N Living With Hanjeli',
+                ->placeholder('Masukkan nama paket wisata')
+                ->required()
+                ->validationMessages([
+                    'required' => 'Nama paket wisata wajib diisi.',
                 ])
-                ->placeholder('Pilih Paket Wisata')
-                ->native(false)
-                ->live()
-                ->afterStateUpdated(
-                    function (?string $state, Set $set) use ($paketWisata): void {
-                        $data = $paketWisata[$state ?? ''] ?? null;
-
-                        $set('deskripsi', $data['deskripsi'] ?? null);
-                        $set('harga', $data['harga'] ?? null);
-                        $set('fasilitas', $data['fasilitas'] ?? null);
-                    }
-                )
-                ->required(),
+                ->maxLength(255),
 
             Textarea::make('deskripsi')
                 ->label('Deskripsi Paket')
+                ->placeholder('Masukkan deskripsi paket wisata')
                 ->rows(4)
-                ->readOnly()
                 ->columnSpanFull(),
 
             TextInput::make('harga')
                 ->label('Harga Paket per Orang (Rp)')
-                ->numeric()
                 ->required()
-                ->minValue(0)
+                ->validationMessages([
+                    'required' => 'Harga paket wajib diisi.',
+                ])
                 ->prefix('Rp')
-                ->readOnly(),
+                ->mask(RawJs::make(<<<'JS'
+                    $money($input, ',', '.', 0)
+                JS))
+                ->stripCharacters('.')
+                ->numeric()
+                ->minValue(0)
+                ->helperText('Masukkan harga untuk satu orang wisatawan.'),
+
+            TextInput::make('durasi')
+                ->label('Durasi Paket Wisata')
+                ->placeholder('Masukkan durasi paket')
+                ->numeric()
+                ->integer()
+                ->required()
+                ->validationMessages([
+                    'required' => 'Durasi paket wisata wajib diisi.',
+                    'integer' => 'Durasi harus berupa bilangan bulat.',
+                    'min' => 'Durasi minimal 1 hari.',
+                ])
+                ->suffix('Hari')
+                ->helperText(
+                    'Masukkan lama kunjungan paket wisata dalam hari. Contoh: One Day Trip = 1, 2D1N = 2, dan 3D2N = 3 hari.'
+                ),
 
             Textarea::make('fasilitas')
                 ->label('Fasilitas Paket')
+                ->placeholder("Contoh:\nKonsumsi\nDokumentasi Kegiatan\nHomestay")
                 ->rows(7)
-                ->readOnly()
-                ->columnSpanFull(),
-
-            // LAYANAN DALAM PAKET WISATA
+                ->columnSpanFull()
+                ->helperText(
+                    'Masukkan fasilitas yang tersedia dalam paket wisata. Pisahkan setiap fasilitas dengan baris baru.'
+                ),
 
             Repeater::make('layanan_per_kategori')
                 ->label('Layanan dalam Paket Wisata')
@@ -114,13 +92,19 @@ class PaketWisataForm
                         ->placeholder('Pilih kategori layanan')
                         ->native(false)
                         ->searchable()
+                        ->searchPrompt('Ketik untuk mencari kategori layanan...')
+                        ->noSearchResultsMessage('Kategori layanan tidak ditemukan.')
                         ->live()
                         ->required()
+                        ->validationMessages([
+                            'required' => 'Kategori layanan wajib dipilih.',
+                        ])
                         ->disableOptionsWhenSelectedInSiblingRepeaterItems(),
 
                     CheckboxList::make('layanan_ids')
                         ->label('Pilih Layanan')
                         ->options(function (Get $get): array {
+
                             $kategoriId = $get('id_kategori_layanan');
 
                             if (! $kategoriId) {
@@ -128,15 +112,26 @@ class PaketWisataForm
                             }
 
                             return Layanan::query()
-                                ->where('id_kategori_layanan', $kategoriId)
+                                ->where(
+                                    'id_kategori_layanan',
+                                    $kategoriId
+                                )
                                 ->orderBy('nama_layanan')
-                                ->pluck('nama_layanan', 'id_layanan')
+                                ->pluck(
+                                    'nama_layanan',
+                                    'id_layanan'
+                                )
                                 ->all();
                         })
                         ->columns(2)
                         ->searchable()
+                        ->searchPrompt('Ketik untuk mencari layanan...')
+                        ->noSearchResultsMessage('Layanan tidak ditemukan.')
                         ->bulkToggleable()
                         ->required()
+                        ->validationMessages([
+                            'required' => 'Minimal satu layanan wajib dipilih.',
+                        ])
                         ->helperText(
                             'Centang layanan yang ingin dimasukkan ke dalam paket wisata.'
                         ),

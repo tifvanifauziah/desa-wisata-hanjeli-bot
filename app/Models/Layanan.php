@@ -16,8 +16,13 @@ class Layanan extends Model
         'nama_layanan',
         'id_pihak_penerima',
         'id_kategori_layanan',
+        'harga',
+        'id_satuan_harga',
     ];
 
+    protected $casts = [
+        'harga' => 'decimal:2',
+    ];
 
     // Relasi ke Pihak Penerima
     public function pihakPenerima(): BelongsTo
@@ -36,6 +41,16 @@ class Layanan extends Model
             KategoriLayanan::class,
             'id_kategori_layanan',
             'id_kategori_layanan'
+        );
+    }
+
+    // Relasi ke Satuan Harga
+    public function satuanHarga(): BelongsTo
+    {
+        return $this->belongsTo(
+            SatuanHarga::class,
+            'id_satuan_harga',
+            'id_satuan_harga'
         );
     }
 

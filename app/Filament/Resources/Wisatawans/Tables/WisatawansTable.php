@@ -29,18 +29,9 @@ class WisatawansTable
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('email')
-                    ->label('Email')
-                    ->searchable(),
-
                 TextColumn::make('no_telp')
                     ->label('Nomor WhatsApp')
                     ->searchable(),
-
-                TextColumn::make('alamat')
-                    ->label('Alamat')
-                    ->limit(40)
-                    ->tooltip(fn ($record) => $record->alamat),
 
                 TextColumn::make('telegram_chat_id')
                     ->label('Telegram')

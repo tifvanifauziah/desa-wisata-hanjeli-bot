@@ -12,19 +12,24 @@ class JadwalKunjungan extends Model
 
     protected $fillable = [
         'tanggal',
+        'kuota',
         'status_jadwal',
     ];
 
     protected $casts = [
         'tanggal' => 'date',
+        'kuota' => 'integer',
     ];
 
     public function pemesanans()
     {
-        return $this->hasMany(
-            Pemesanan::class,
-            'id_jadwal',
-            'id_jadwal'
-        );
+         return $this->belongsToMany(
+        Pemesanan::class,
+        'pemesanan_jadwal',
+        'id_jadwal',
+        'id_pemesanan',
+        'id_jadwal',
+        'id_pemesanan'
+    );
     }
 }

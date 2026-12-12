@@ -67,18 +67,29 @@ class PaketWisatasTable
     private static function formatFasilitas($state): array
     {
         if (is_array($state)) {
-            return collect($state)->flatten()->filter()->values()->all();
+            return collect($state)
+                ->flatten()
+                ->filter()
+                ->values()
+                ->all();
         }
 
         $decoded = json_decode($state ?? '', true);
 
         if (is_array($decoded)) {
-            return collect($decoded)->flatten()->filter()->values()->all();
+            return collect($decoded)
+                ->flatten()
+                ->filter()
+                ->values()
+                ->all();
         }
 
         return collect(
             preg_split('/\r\n|\r|\n/', $state ?? '')
-        )->filter()->values()->all();
+        )
+            ->filter()
+            ->values()
+            ->all();
     }
 
     // Mengambil layanan lama untuk ditampilkan pada form Edit
@@ -118,6 +129,7 @@ class PaketWisatasTable
     {
         return $table
             ->columns([
+
                 TextColumn::make('id_paket')
                     ->label('ID Paket')
                     ->rowIndex(),
@@ -131,8 +143,9 @@ class PaketWisatasTable
                     ->label('Deskripsi')
                     ->limit(50),
 
+                // HARGA PAKET
                 TextColumn::make('harga')
-                    ->label('Harga Paket')
+                    ->label('Harga Paket per Orang')
                     ->formatStateUsing(
                         fn ($state) => 'Rp ' . number_format(
                             (float) $state,
@@ -143,9 +156,16 @@ class PaketWisatasTable
                     )
                     ->sortable(),
 
+                // DURASI PAKET
+                TextColumn::make('durasi')
+                    ->label('Durasi')
+                    ->suffix(' Hari')
+                    ->sortable(),
+
                 TextColumn::make('fasilitas')
                     ->label('Fasilitas')
                     ->limit(50),
+
             ])
 
             ->recordActions([
@@ -160,10 +180,12 @@ class PaketWisatasTable
                     ->modalHeading('Detail Paket Wisata')
                     ->modalWidth('3xl')
                     ->infolist([
+
                         Section::make('Informasi Paket')
                             ->icon('heroicon-o-ticket')
                             ->columns(2)
                             ->schema([
+
                                 TextEntry::make('nama_paket')
                                     ->label('Nama Paket Wisata')
                                     ->weight('bold')
@@ -171,7 +193,7 @@ class PaketWisatasTable
                                     ->columnSpanFull(),
 
                                 TextEntry::make('harga')
-                                    ->label('Harga per Orang')
+                                    ->label('Harga Paket per Orang')
                                     ->formatStateUsing(
                                         fn ($state) => 'Rp ' . number_format(
                                             (float) $state,
@@ -183,27 +205,39 @@ class PaketWisatasTable
                                     ->color('success')
                                     ->weight('bold'),
 
+                                TextEntry::make('durasi')
+                                    ->label('Durasi Paket')
+                                    ->suffix(' Hari'),
+
                                 TextEntry::make('deskripsi')
                                     ->label('Deskripsi Paket')
                                     ->columnSpanFull(),
+
                             ]),
 
+                        // FASILITAS PAKET
                         Section::make('Fasilitas Paket')
                             ->icon('heroicon-o-sparkles')
                             ->schema([
+
                                 TextEntry::make('fasilitas')
                                     ->hiddenLabel()
                                     ->state(
                                         fn (PaketWisata $record) =>
-                                            self::formatFasilitas($record->fasilitas)
+                                            self::formatFasilitas(
+                                                $record->fasilitas
+                                            )
                                     )
                                     ->listWithLineBreaks()
                                     ->bulleted(),
+
                             ]),
 
+                        // LAYANAN DAN AKTIVITAS
                         Section::make('Layanan dan Aktivitas')
                             ->icon('heroicon-o-clipboard-document-list')
                             ->schema([
+
                                 RepeatableEntry::make('layanan_per_kategori')
                                     ->hiddenLabel()
                                     ->state(
@@ -211,6 +245,7 @@ class PaketWisatasTable
                                             self::getLayananPerKategori($record)
                                     )
                                     ->schema([
+
                                         TextEntry::make('nama_kategori')
                                             ->hiddenLabel()
                                             ->weight('bold')
@@ -221,14 +256,17 @@ class PaketWisatasTable
                                             ->hiddenLabel()
                                             ->listWithLineBreaks()
                                             ->bulleted(),
+
                                     ])
                                     ->contained()
                                     ->columnSpanFull(),
+
                             ]),
+
                     ]),
 
                 // =====================================
-                // EDIT SELURUH DATA PAKET WISATA
+                // EDIT PAKET WISATA
                 // =====================================
 
                 EditAction::make()
@@ -242,6 +280,7 @@ class PaketWisatasTable
                             'nama_paket' => $record->nama_paket,
                             'deskripsi' => $record->deskripsi,
                             'harga' => $record->harga,
+                            'durasi' => $record->durasi,
                             'fasilitas' => implode(
                                 "\n",
                                 self::formatFasilitas($record->fasilitas)
@@ -251,44 +290,66 @@ class PaketWisatasTable
                         ];
                     })
 
-                    // Form Edit
+                    // FORM EDIT
                     ->schema([
+
                         Section::make('Informasi Paket')
                             ->icon('heroicon-o-ticket')
                             ->columns(2)
                             ->schema([
+
                                 TextInput::make('nama_paket')
                                     ->label('Nama Paket Wisata')
+                                    ->placeholder('Masukkan nama paket wisata')
                                     ->required()
                                     ->maxLength(255),
 
                                 TextInput::make('harga')
-                                    ->label('Harga per Orang')
+                                    ->label('Harga Paket per Orang (Rp)')
+                                    ->placeholder('Masukkan harga paket')
                                     ->numeric()
                                     ->prefix('Rp')
-                                    ->required(),
+                                    ->required()
+                                    ->minValue(0)
+                                    ->helperText(
+                                        'Masukkan harga untuk satu orang wisatawan.'
+                                    ),
+
+                                TextInput::make('durasi')
+                                    ->label('Durasi Paket Wisata')
+                                    ->placeholder('Masukkan durasi paket')
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->suffix('Hari')
+                                    ->required()
+                                    ->dehydrated(),
 
                                 Textarea::make('deskripsi')
                                     ->label('Deskripsi Paket')
+                                    ->placeholder('Masukkan deskripsi paket wisata')
                                     ->rows(3)
-                                    ->required()
                                     ->columnSpanFull(),
 
                                 Textarea::make('fasilitas')
                                     ->label('Fasilitas Paket')
                                     ->placeholder(
-                                        "Contoh:\nKonsumsi\nDokumentasi Kegiatan"
+                                        "Contoh:\nKonsumsi\nDokumentasi Kegiatan\nHomestay"
                                     )
                                     ->rows(4)
                                     ->columnSpanFull(),
+
                             ]),
 
+                        // LAYANAN DALAM PAKET WISATA
                         Section::make('Layanan dalam Paket Wisata')
                             ->icon('heroicon-o-clipboard-document-list')
                             ->schema([
+
                                 Repeater::make('layanan_per_kategori')
                                     ->label('Kategori dan Layanan')
                                     ->schema([
+
                                         Select::make('id_kategori_layanan')
                                             ->label('Kategori Layanan')
                                             ->options(
@@ -309,6 +370,7 @@ class PaketWisatasTable
                                         CheckboxList::make('layanan_ids')
                                             ->label('Pilih Layanan')
                                             ->options(function (Get $get): array {
+
                                                 $kategoriId = $get(
                                                     'id_kategori_layanan'
                                                 );
@@ -333,20 +395,24 @@ class PaketWisatasTable
                                             ->searchable()
                                             ->bulkToggleable()
                                             ->required(),
+
                                     ])
                                     ->defaultItems(0)
                                     ->addActionLabel('Tambah Kategori Layanan')
                                     ->reorderable(false)
                                     ->collapsible()
                                     ->columnSpanFull(),
+
                             ]),
+
                     ])
 
-                    // Menyimpan seluruh perubahan
+                    // MENYIMPAN SELURUH PERUBAHAN
                     ->using(function (
                         PaketWisata $record,
                         array $data
                     ): PaketWisata {
+
                         $kategoriLayanan =
                             $data['layanan_per_kategori'] ?? [];
 
@@ -364,18 +430,20 @@ class PaketWisatasTable
                             $data,
                             $selectedIds
                         ) {
-                            // Update informasi paket
+
+                            // UPDATE INFORMASI PAKET
                             $record->update([
                                 'nama_paket' => $data['nama_paket'],
-                                'deskripsi' => $data['deskripsi'],
+                                'deskripsi' => $data['deskripsi'] ?? null,
                                 'harga' => $data['harga'],
+                                'durasi' => $data['durasi'],
                                 'fasilitas' => $data['fasilitas'] ?? '',
                             ]);
 
-                            // Hapus detail layanan lama
+                            // HAPUS DETAIL LAYANAN LAMA
                             $record->detailPaketWisata()->delete();
 
-                            // Simpan layanan terbaru
+                            // SIMPAN LAYANAN TERBARU
                             foreach ($selectedIds as $layananId) {
                                 $record->detailPaketWisata()->create([
                                     'id_layanan' => $layananId,
@@ -392,19 +460,21 @@ class PaketWisatasTable
 
                 DeleteAction::make()
                     ->label('Delete'),
+
             ])
 
+            // BULK ACTION
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ])
 
-            // Pagination
+            // PAGINATION
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
 
-            // Class khusus untuk styling tabel Paket Wisata
+            // CLASS KHUSUS UNTUK STYLING
             ->extraAttributes([
                 'class' => 'paket-wisata-table',
             ]);
