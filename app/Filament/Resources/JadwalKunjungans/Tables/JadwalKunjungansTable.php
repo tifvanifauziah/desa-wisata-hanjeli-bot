@@ -27,13 +27,51 @@ class JadwalKunjungansTable
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('kuota')
+                    ->label('Kuota')
+                    ->suffix(' Orang')
+                    ->sortable(),
+
+                TextColumn::make('jumlah_terisi')
+                    ->label('Terisi')
+                    ->getStateUsing(fn ($record) =>
+                        $record->pemesanans()->sum('jumlah_wisatawan')
+                    )
+                    ->suffix(' Orang'),
+
+                TextColumn::make('sisa_kuota')
+                    ->label('Sisa Kuota')
+                    ->getStateUsing(function ($record) {
+                        $terisi = (int) $record->pemesanans()
+                            ->sum('jumlah_wisatawan');
+
+                        return max(0, (int) $record->kuota - $terisi);
+                    })
+                    ->suffix(' Orang')
+                    ->color(fn ($state) => (int) $state === 0
+                        ? 'danger'
+                        : 'success'),
+
                 TextColumn::make('status_jadwal')
                     ->label('Status Jadwal')
                     ->badge()
-                    ->searchable()
-                    ->color(fn (string $state): string => match (strtolower($state)) {
-                        'tersedia' => 'success',
-                        'penuh' => 'warning',
+                    ->getStateUsing(function ($record) {
+                        if ($record->status_jadwal === 'Tersedia') {
+                            return 'Tersedia';
+                        }
+
+                        $terisi = (int) $record->pemesanans()
+                            ->sum('jumlah_wisatawan');
+
+                        if ($terisi >= (int) $record->kuota) {
+                            return 'Penuh';
+                        }
+
+                        return 'Tersedia';
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'Tersedia' => 'success',
+                        'Penuh' => 'warning',
                         default => 'gray',
                     }),
             ])

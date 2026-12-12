@@ -51,7 +51,6 @@ class JadwalKunjunganResource extends Resource
         return [
             'index' => ListJadwalKunjungans::route('/'),
             'create' => CreateJadwalKunjungan::route('/create'),
-            'edit' => EditJadwalKunjungan::route('/{record}/edit'),
         ];
     }
 }

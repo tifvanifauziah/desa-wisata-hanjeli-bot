@@ -8,6 +8,8 @@ use App\Models\Pemesanan;
 use App\Models\Pembayaran;
 use App\Models\Wisatawan;
 use App\Models\Rekening;
+use App\Models\Layanan;
+use App\Models\LayananTambahan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -194,60 +196,236 @@ class TelegramBotController extends Controller
                 );
                 return response()->json(['status' => 'ok']);
             }
+
+
             if (preg_match('/^pilihjadwal_(\d+)$/', $menu, $matches)) {
                 $state = Cache::get($key);
-                $jadwal = JadwalKunjungan::where(
-                     'id_jadwal',
-                    $matches[1]
-                )
-                    ->where('status_jadwal', 'Tersedia')
-                    ->whereDate('tanggal', '>=', today())
-                    ->first();
-                if (!$state || !$jadwal) {
+
+                if (!$state || ($state['step'] ?? '') !== 'jadwal') {
                     $this->sendMessage(
                         $chatId,
-                        'Maaf, jadwal tersebut sudah tidak tersedia. Silakan mulai kembali.'
+                        'Sesi pemesanan tidak ditemukan. Silakan mulai kembali.'
                     );
                     return response()->json(['status' => 'ok']);
                 }
-                $state['id_jadwal'] = $jadwal->id_jadwal;
-                $state['tanggal_kunjungan'] = date(
-                    'd-m-Y',
-                    strtotime($jadwal->tanggal)
-                );
 
-                $state['total_biaya'] =
-                    $state['harga'] * $state['jumlah_wisatawan'];
+                $paket = PaketWisata::find($state['id_paket'] ?? null);
+                if (!$paket) {
+                    $this->sendMessage($chatId, 'Paket wisata tidak ditemukan.');
+                    return response()->json(['status' => 'ok']);
+                }
+
+                $jadwalAwal = JadwalKunjungan::where('id_jadwal', $matches[1])
+                    ->whereDate('tanggal', '>=', today())
+                    ->where('status_jadwal', '!=', 'Tutup')
+                    ->first();
+
+                if (!$jadwalAwal) {
+                    $this->sendMessage($chatId, 'Maaf, jadwal tersebut tidak tersedia.');
+                    return response()->json(['status' => 'ok']);
+                }
+
+                $durasi = max(1, (int) $paket->durasi);
+                $jumlahWisatawan = (int) ($state['jumlah_wisatawan'] ?? 0);
+                $idJadwals = [];
+                $tanggalTerpilih = [];
+
+                for ($i = 0; $i < $durasi; $i++) {
+                    $tanggal = $jadwalAwal->tanggal->copy()
+                        ->addDays($i)
+                        ->toDateString();
+
+                    $jadwalHarian = JadwalKunjungan::whereDate('tanggal', $tanggal)
+                        ->where('status_jadwal', '!=', 'Tutup')
+                        ->first();
+
+                    if (!$jadwalHarian) {
+                        $this->sendMessage(
+                            $chatId,
+                            "Maaf, jadwal tanggal " . date('d-m-Y', strtotime($tanggal))
+                                . " tidak tersedia. Silakan pilih tanggal mulai lainnya."
+                        );
+                        return response()->json(['status' => 'ok']);
+                    }
+
+                    $kuotaTerpakai = $this->hitungKuotaTerpakai($jadwalHarian);
+                    $sisaKuota = (int) $jadwalHarian->kuota - $kuotaTerpakai;
+
+                    if ($jumlahWisatawan < 1 || $sisaKuota < $jumlahWisatawan) {
+                        $this->sendMessage(
+                            $chatId,
+                            "Maaf, kuota tanggal " . $jadwalHarian->tanggal->format('d-m-Y')
+                                . " tidak mencukupi.\n\n"
+                                . "Sisa kuota: {$sisaKuota} orang.\n"
+                                . "Jumlah rombongan Anda: {$jumlahWisatawan} orang.\n\n"
+                                . "Silakan pilih tanggal mulai lainnya."
+                        );
+                        return response()->json(['status' => 'ok']);
+                    }
+
+                    $idJadwals[] = $jadwalHarian->id_jadwal;
+                    $tanggalTerpilih[] = $jadwalHarian->tanggal->format('d-m-Y');
+                }
+
+                $state['id_jadwal'] = $idJadwals[0]; // kompatibilitas data lama
+                $state['id_jadwals'] = $idJadwals;
+                $state['tanggal_kunjungan_list'] = $tanggalTerpilih;
+                $state['tanggal_kunjungan'] = implode(', ', $tanggalTerpilih);
+                $state['layanan_tambahan'] = [];
+                $state['step'] = 'layanan_tambahan';
+
+                Cache::put($key, $state, now()->addHours(24));
+                $this->sendAdditionalServiceOptions($chatId, $state);
+                return response()->json(['status' => 'ok']);
+            }
+
+            if (preg_match('/^pilihlayanan_(\d+)$/', $menu, $matches)) {
+                $state = Cache::get($key);
+
+            if (!$state || ($state['step'] ?? '') !== 'layanan_tambahan') {
+                $this->sendMessage($chatId, 'Sesi pemesanan tidak ditemukan.');
+                    return response()->json(['status' => 'ok']);
+                }
+
+                $layanan = Layanan::with('satuanHarga')
+                ->where('id_layanan', $matches[1])
+                ->whereIn('id_satuan_harga', [1, 2])
+                ->first();
+
+            if (!$layanan) {
+                $this->sendMessage($chatId, 'Layanan tersebut tidak tersedia.');
+                    return response()->json(['status' => 'ok']);
+                }
+
+                $satuan = trim($layanan->satuanHarga->nama_satuan ?? 'Per Orang');
+                $harga = (float) $layanan->harga;
+                $isPerRombongan = mb_stripos($satuan, 'rombongan') !== false;
+
+                // Layanan dengan satuan per rombongan langsung ditambahkan satu kali.
+                // Bot hanya menanyakan jumlah orang untuk layanan bersatuan per orang.
+                if ($isPerRombongan) {
+                    $state['layanan_tambahan'] ??= [];
+                    $state['layanan_tambahan'][(string) $layanan->id_layanan] = [
+                        'jumlah' => 1,
+                        'harga_satuan' => $harga,
+                        'subtotal' => $harga,
+                        'satuan' => 'Per Rombongan',
+                    ];
+
+                    unset($state['layanan_pending_id']);
+                    $state['step'] = 'layanan_tambahan';
+                    Cache::put($key, $state, now()->addHours(24));
+
+                    $this->sendMessage(
+                        $chatId,
+                        "✅ {$layanan->nama_layanan} berhasil ditambahkan.\n"
+                            . "Harga: Rp" . number_format($harga, 0, ',', '.')
+                            . " / Per Rombongan\n"
+                            . "Biaya dihitung satu kali untuk seluruh rombongan."
+                    );
+
+                    $this->sendAdditionalServiceOptions($chatId, $state);
+                    return response()->json(['status' => 'ok']);
+                }
+
+                $state['layanan_pending_id'] = (int) $layanan->id_layanan;
+                $state['step'] = 'jumlah_layanan';
+                Cache::put($key, $state, now()->addHours(24));
+
+                $this->sendMessage(
+                    $chatId,
+                    "🛎️ Layanan dipilih: {$layanan->nama_layanan}\n"
+                        . "Harga: Rp" . number_format($harga, 0, ',', '.')
+                        . " / {$satuan}\n\n"
+                        . "Layanan ini ingin digunakan untuk berapa orang? Silakan masukkan jumlahnya."
+                );
+                return response()->json(['status' => 'ok']);
+            }
+
+            if (
+                $menu === 'selesai_layanan' ||
+                $menu === 'lewati_layanan'
+            ) {
+                $state = Cache::get($key);
+
+            if (!$state || ($state['step'] ?? '') !== 'layanan_tambahan') {
+                $this->sendMessage($chatId, 'Sesi pemesanan tidak ditemukan.');
+                return response()->json(['status' => 'ok']);
+            }
 
                 $state['step'] = 'konfirmasi';
+
+                $totalPaket = (float) $state['harga']
+                 * (int) $state['jumlah_wisatawan'];
+
+                $totalLayanan = collect($state['layanan_tambahan'] ?? [])
+                    ->sum('subtotal');
+
+                $state['total_biaya'] = $totalPaket + $totalLayanan;
+
                 Cache::put($key, $state, now()->addHours(24));
+
                 $reply = "🌾 KONFIRMASI PEMESANAN\n\n"
                     . "👤 Nama Pemesan: {$state['nama_wisatawan']}\n"
                     . "👥 Nama Rombongan: {$state['nama_rombongan']}\n"
                     . "👥 Jumlah Wisatawan: {$state['jumlah_wisatawan']} pax\n"
                     . "🎒 Paket: {$state['nama_paket']}\n"
-                    . "📅 Tanggal Kunjungan: {$state['tanggal_kunjungan']}\n"
-                    . "💰 Harga per Orang: Rp"
-                    . number_format($state['harga'], 0, ',', '.') . "\n"
-                    . "💵 Total Biaya: Rp"
+                    . "📅 Tanggal Kunjungan: {$state['tanggal_kunjungan']}\n\n"
+                    . "💰 Harga Paket Per Orang: Rp"
+                    . number_format((float) $state['harga'], 0, ',', '.') . "\n"
+                    . "💰 Total Harga Paket ({$state['jumlah_wisatawan']} orang): Rp"
+                    . number_format($totalPaket, 0, ',', '.') . "\n";
+
+                if (!empty($state['layanan_tambahan'])) {
+                    $reply .= "\n🛎️ Layanan Tambahan:\n";
+
+                foreach ($state['layanan_tambahan'] as $id => $detail) {
+                     $layanan = Layanan::find($id);
+
+                if ($layanan) {
+                    $satuanDetail = $detail['satuan'] ?? 'Per Orang';
+
+                    if (mb_stripos($satuanDetail, 'rombongan') !== false) {
+                        $reply .= "• {$layanan->nama_layanan} (Per Rombongan): Rp"
+                            . number_format($detail['subtotal'], 0, ',', '.')
+                            . "\n";
+                    } else {
+                        $reply .= "• {$layanan->nama_layanan} ({$detail['jumlah']} orang x Rp"
+                            . number_format($detail['harga_satuan'], 0, ',', '.')
+                            . ") = Rp"
+                            . number_format($detail['subtotal'], 0, ',', '.')
+                            . "\n";
+                    }
+                    }
+                }
+
+                $reply .= "Total Layanan: Rp"
+                    . number_format($totalLayanan, 0, ',', '.') . "\n";
+                } else {
+                $reply .= "🛎️ Layanan Tambahan: Tidak ada\n";
+                }
+
+                $reply .= "\n💵 TOTAL PEMBAYARAN: Rp"
                     . number_format($state['total_biaya'], 0, ',', '.') . "\n\n"
                     . "Apakah data pemesanan sudah benar?";
+
                 $keyboard = [
                     'inline_keyboard' => [
-                        [[
-                            'text' => '✅ Konfirmasi Pemesanan',
-                            'callback_data' => 'konfirmasi_pemesanan',
-                        ]],
-                        [[
-                            'text' => '❌ Batalkan',
-                            'callback_data' => 'batal_pemesanan',
-                        ]],
-                    ],
-                ];
+                [[
+                    'text' => '✅ Konfirmasi Pemesanan',
+                    'callback_data' => 'konfirmasi_pemesanan',
+                ]],
+                [[
+                    'text' => '❌ Batalkan',
+                    'callback_data' => 'batal_pemesanan',
+                ]],
+            ],
+        ];
 
                 $this->sendMessage($chatId, $reply, $keyboard);
-                return response()->json(['status' => 'ok']);
-            }
+                    return response()->json(['status' => 'ok']);
+                }
+
             if ($menu === 'konfirmasi_pemesanan') {
                 $state = Cache::get($key);
 
@@ -260,34 +438,83 @@ class TelegramBotController extends Controller
                 }
                 try {
                     $pemesanan = DB::transaction(function () use ($state, $chatId) {
-                        $paket = PaketWisata::findOrFail(
-                            $state['id_paket']
-                        );
-                        $jadwal = JadwalKunjungan::where(
-                            'id_jadwal',
-                            $state['id_jadwal']
-                        )
-                            ->where('status_jadwal', 'Tersedia')
-                            ->whereDate('tanggal', '>=', today())
+                        $paket = PaketWisata::findOrFail($state['id_paket']);
+                        $durasi = max(1, (int) $paket->durasi);
+                        $jumlahWisatawan = (int) $state['jumlah_wisatawan'];
+                        $idJadwals = $state['id_jadwals'] ?? [$state['id_jadwal']];
+
+                        if (count($idJadwals) !== $durasi) {
+                            throw new \RuntimeException('Data jadwal tidak sesuai dengan durasi paket.');
+                        }
+
+                        // Lock seluruh jadwal secara berurutan agar kuota tidak terlampaui.
+                        $jadwals = JadwalKunjungan::whereIn('id_jadwal', $idJadwals)
+                            ->orderBy('tanggal')
                             ->lockForUpdate()
-                            ->firstOrFail();
+                            ->get();
+
+                        if ($jadwals->count() !== $durasi) {
+                            throw new \RuntimeException('Salah satu jadwal kunjungan tidak ditemukan.');
+                        }
+
+                        foreach ($jadwals as $index => $jadwal) {
+                            if ($jadwal->status_jadwal === 'Tutup' || $jadwal->tanggal->lt(today())) {
+                                throw new \RuntimeException('Salah satu jadwal sudah tidak tersedia.');
+                            }
+
+                            if ($index > 0) {
+                                $tanggalSeharusnya = $jadwals[$index - 1]
+                                    ->tanggal->copy()->addDay()->toDateString();
+
+                                if ($jadwal->tanggal->toDateString() !== $tanggalSeharusnya) {
+                                    throw new \RuntimeException('Tanggal jadwal tidak berurutan.');
+                                }
+                            }
+
+                            $kuotaTerpakai = $this->hitungKuotaTerpakai($jadwal);
+                            $sisaKuota = (int) $jadwal->kuota - $kuotaTerpakai;
+
+                            if ($sisaKuota < $jumlahWisatawan) {
+                                throw new \RuntimeException(
+                                    'Kuota tanggal ' . $jadwal->tanggal->format('d-m-Y')
+                                    . ' sudah tidak mencukupi.'
+                                );
+                            }
+                        }
+
                         $wisatawan = Wisatawan::where(
                             'telegram_chat_id',
                             (string) $chatId
                         )->lockForUpdate()->firstOrFail();
+
                         $pemesanan = Pemesanan::create([
                             'id_wisatawan' => $wisatawan->id_wisatawan,
                             'nama_rombongan' => $state['nama_rombongan'],
-                            'id_jadwal' => $jadwal->id_jadwal,
+                            'id_jadwal' => $jadwals->first()->id_jadwal,
                             'id_paket' => $paket->id_paket,
                             'tanggal_pesan' => today(),
-                            'jumlah_wisatawan' => $state['jumlah_wisatawan'],
-                            'total_biaya' => $paket->harga * $state['jumlah_wisatawan'],
+                            'jumlah_wisatawan' => $jumlahWisatawan,
+                            'total_biaya' => $state['total_biaya'],
                             'status_pemesanan' => 'Menunggu',
                         ]);
-                        $jadwal->update([
-                            'status_jadwal' => 'Penuh',
-                        ]);
+
+                        // Satu transaksi pemesanan terhubung ke semua tanggal kunjungan.
+                        $pemesanan->jadwals()->sync($jadwals->pluck('id_jadwal')->all());
+
+                        foreach ($state['layanan_tambahan'] ?? [] as $idLayanan => $detail) {
+                            LayananTambahan::create([
+                                'id_pemesanan' => $pemesanan->id_pemesanan,
+                                'id_layanan' => $idLayanan,
+                                'jumlah' => $detail['jumlah'],
+                                'harga_satuan' => $detail['harga_satuan'],
+                                'subtotal' => $detail['subtotal'],
+                            ]);
+                        }
+
+                        foreach ($jadwals as $jadwal) {
+                            $this->perbaruiStatusJadwal($jadwal);
+                        }
+
                         return $pemesanan;
                     });
 
@@ -706,20 +933,24 @@ class TelegramBotController extends Controller
                         $stateBatal['id_pemesanan']
                     )->lockForUpdate()->first();
 
-                    if (
-                        $pemesanan &&
-                        $pemesanan->status_pemesanan !== 'Dibatalkan'
-                    ) {
+                    if ($pemesanan && $pemesanan->status_pemesanan !== 'Dibatalkan') {
                         $pemesanan->update([
                             'status_pemesanan' => 'Dibatalkan',
                         ]);
 
-                        JadwalKunjungan::where(
-                            'id_jadwal',
-                            $pemesanan->id_jadwal
-                        )->update([
-                            'status_jadwal' => 'Tersedia',
-                        ]);
+                        $jadwals = $pemesanan->jadwals()->get();
+
+                        // Ambil juga jadwal utama untuk pemesanan lama yang belum memakai pivot.
+                        if ($pemesanan->id_jadwal) {
+                            $jadwalLama = JadwalKunjungan::find($pemesanan->id_jadwal);
+                            if ($jadwalLama && !$jadwals->contains('id_jadwal', $jadwalLama->id_jadwal)) {
+                                $jadwals->push($jadwalLama);
+                            }
+                        }
+
+                        foreach ($jadwals as $jadwal) {
+                            $this->perbaruiStatusJadwal($jadwal);
+                        }
                     }
                 });
             }
@@ -771,8 +1002,9 @@ if ($wisatawan) {
 
             return response()->json(['status' => 'ok']);
         }
-
-        // REGISTRASI WISATAWAN SATU KALI
+        
+        
+        // REGISTRASI WISATAWAN
         if (($state['step'] ?? '') === 'registrasi_nama') {
             if (mb_strlen($text) < 3) {
                 $this->sendMessage(
@@ -784,63 +1016,21 @@ if ($wisatawan) {
             }
 
             $state['nama'] = $text;
-            $state['step'] = 'registrasi_email';
+            $state['step'] = 'registrasi_no_telp';
 
             $this->sendMessage(
                 $chatId,
-                '📧 Silakan masukkan alamat email Anda.'
+                '📱 Silakan masukkan nomor WhatsApp aktif Anda.'
             );
 
-            } elseif (($state['step'] ?? '') === 'registrasi_email') {
-
-            $text = strtolower(trim($text));
-
-if (
-    !filter_var($text, FILTER_VALIDATE_EMAIL) ||
-    !preg_match('/^[a-zA-Z0-9._%+-]+@gmail\.com$/i', $text)
-    ) {
-    $this->sendMessage(
-        $chatId,
-        '❌ Email tidak valid. Gunakan email Gmail dengan format nama@gmail.com.'
-    );
-
-    return response()->json(['status' => 'ok']);
-}
-
-$state['email'] = $text;
-$state['step'] = 'registrasi_no_telp';
-
-$this->sendMessage(
-    $chatId,
-    '📱 Silakan masukkan nomor WhatsApp aktif Anda.'
-);
-
         } elseif (($state['step'] ?? '') === 'registrasi_no_telp') {
+
             $nomor = preg_replace('/[\s-]/', '', $text);
 
-// NOMOR WHATSAPP HARUS 11-13 DIGIT
-if (!preg_match('/^[0-9]{11,13}$/', $nomor)) {
-    $this->sendMessage(
-        $chatId,
-        '❌ Nomor WhatsApp tidak valid. Nomor harus terdiri dari 11 sampai 13 digit angka. Silakan masukkan ulang.'
-    );
-
-    return response()->json(['status' => 'ok']);
-}
-
-$state['no_telp'] = $nomor;
-$state['step'] = 'registrasi_alamat';
-
-$this->sendMessage(
-    $chatId,
-    '🏠 Silakan masukkan alamat lengkap Anda.'
-);
-
-        } elseif (($state['step'] ?? '') === 'registrasi_alamat') {
-            if (mb_strlen($text) < 5) {
+            if (!preg_match('/^[0-9]{11,13}$/', $nomor)) {
                 $this->sendMessage(
                     $chatId,
-                    'Alamat terlalu singkat. Silakan masukkan alamat lengkap.'
+                    '❌ Nomor WhatsApp tidak valid. Nomor harus terdiri dari 11 sampai 13 digit angka. Silakan masukkan ulang.'
                 );
 
                 return response()->json(['status' => 'ok']);
@@ -849,9 +1039,7 @@ $this->sendMessage(
             try {
                 $wisatawan = Wisatawan::create([
                     'nama' => $state['nama'],
-                    'email' => $state['email'],
-                    'no_telp' => $state['no_telp'],
-                    'alamat' => $text,
+                    'no_telp' => $nomor,
                     'telegram_chat_id' => (string) $chatId,
                 ]);
 
@@ -874,8 +1062,51 @@ $this->sendMessage(
             }
 
             return response()->json(['status' => 'ok']);
+        }
 
-        } elseif (($state['step'] ?? '') === 'nama_rombongan') {
+
+        elseif (($state['step'] ?? '') === 'jumlah_layanan') {
+            if (!ctype_digit($text) || (int) $text < 1) {
+                $this->sendMessage(
+                    $chatId,
+                    'Jumlah orang harus berupa angka minimal 1. Silakan masukkan kembali.'
+                );
+                return response()->json(['status' => 'ok']);
+            }
+
+            $idLayanan = (int) ($state['layanan_pending_id'] ?? 0);
+            $layanan = Layanan::find($idLayanan);
+            if (!$layanan) {
+                unset($state['layanan_pending_id']);
+                $state['step'] = 'layanan_tambahan';
+                Cache::put($key, $state, now()->addHours(24));
+                $this->sendMessage($chatId, 'Layanan tidak ditemukan. Silakan pilih layanan kembali.');
+                $this->sendAdditionalServiceOptions($chatId, $state);
+                return response()->json(['status' => 'ok']);
+            }
+
+            $jumlah = (int) $text;
+            $harga = (float) $layanan->harga;
+            $state['layanan_tambahan'] ??= [];
+            $state['layanan_tambahan'][(string) $idLayanan] = [
+                'jumlah' => $jumlah,
+                'harga_satuan' => $harga,
+                'subtotal' => $harga * $jumlah,
+                'satuan' => $layanan->satuanHarga->nama_satuan ?? 'Per Orang',
+            ];
+            unset($state['layanan_pending_id']);
+            $state['step'] = 'layanan_tambahan';
+            Cache::put($key, $state, now()->addHours(24));
+
+            $this->sendMessage(
+                $chatId,
+                "✅ {$layanan->nama_layanan} ditambahkan untuk {$jumlah} orang."
+            );
+            $this->sendAdditionalServiceOptions($chatId, $state);
+            return response()->json(['status' => 'ok']);
+        }
+
+        elseif (($state['step'] ?? '') === 'nama_rombongan') {
             if (mb_strlen($text) < 2) {
                 $this->sendMessage(
                     $chatId,
@@ -890,18 +1121,16 @@ $this->sendMessage(
 
             $this->sendMessage(
                 $chatId,
-                "👥 Berapa jumlah wisatawan dalam rombongan Anda?\n\nMinimal pemesanan adalah 30 orang (30 pax)."
+            "👥 Berapa jumlah wisatawan dalam rombongan Anda?"
             );
 
-        } elseif (($state['step'] ?? '') === 'jumlah_wisatawan') {
-            if (!ctype_digit($text) || (int) $text < 30) {
-                $this->sendMessage(
-                    $chatId,
-                            'Jumlah wisatawan minimal adalah 30 pax. Silakan masukkan jumlah 30 orang atau lebih.'
-                );
-
-                return response()->json(['status' => 'ok']);
-            }
+            } elseif (($state['step'] ?? '') === 'jumlah_wisatawan') {
+                if (!ctype_digit($text) || (int) $text < 1) {
+            $this->sendMessage(
+                $chatId,
+                'Jumlah wisatawan harus berupa angka minimal 1 orang. Silakan masukkan kembali.');
+                    return response()->json(['status' => 'ok']);
+                }
 
             $state['jumlah_wisatawan'] = (int) $text;
             $state['step'] = 'paket';
@@ -1040,7 +1269,7 @@ $this->sendMessage(
         $reply .= e($paket->deskripsi ?: 'Belum ada deskripsi paket.');
         $reply .= "\n\n";
 
-        $reply .= "<b>HARGA PAKET</b>\n";
+        $reply .= "<b>HARGA PAKET PERORANG</b>\n";
         $reply .= 'Rp ' . number_format(
             (float) $paket->harga,
             0,
@@ -1119,46 +1348,169 @@ $this->sendMessage(
         );
     }
 
-    // ==========================================
-    // MENAMPILKAN PILIHAN JADWAL PEMESANAN
-    // ==========================================
-
-    private function sendScheduleOptions($chatId, PaketWisata $paket)
+    // Menghitung pemakaian kuota dari data lama (id_jadwal) dan data baru (pivot).
+    private function hitungKuotaTerpakai(JadwalKunjungan $jadwal)
     {
-        $jadwals = JadwalKunjungan::where('status_jadwal', 'Tersedia')
-            ->whereDate('tanggal', '>=', today())
-            ->orderBy('tanggal')
-            ->get();
+        return (int) Pemesanan::where('status_pemesanan', '!=', 'Dibatalkan')
+            ->where(function ($query) use ($jadwal) {
+                $query->where('id_jadwal', $jadwal->id_jadwal)
+                    ->orWhereHas('jadwals', function ($subQuery) use ($jadwal) {
+                        $subQuery->where(
+                            'jadwal_kunjungan.id_jadwal',
+                            $jadwal->id_jadwal
+                        );
+                    });
+            })
+            ->sum('jumlah_wisatawan');
+    }
 
-        if ($jadwals->isEmpty()) {
-            $this->sendMessage(
-                $chatId,
-                'Maaf, saat ini belum ada jadwal kunjungan yang tersedia.'
-            );
-
+    // Memperbarui status tanpa membuka jadwal yang memang ditutup admin.
+    private function perbaruiStatusJadwal(JadwalKunjungan $jadwal)
+    {
+        if ($jadwal->status_jadwal === 'Tutup') {
             return;
         }
 
+        $kuotaTerpakai = $this->hitungKuotaTerpakai($jadwal);
+
+        $jadwal->update([
+            'status_jadwal' => $kuotaTerpakai >= (int) $jadwal->kuota
+                ? 'Penuh'
+                : 'Tersedia',
+        ]);
+    }
+
+    private function sendScheduleOptions($chatId, PaketWisata $paket)
+    {
+        $state = Cache::get('pemesanan_' . $chatId);
+        $jumlahWisatawan = (int) ($state['jumlah_wisatawan'] ?? 0);
+        $durasi = max(1, (int) $paket->durasi);
+
+        if ($jumlahWisatawan < 1) {
+            $this->sendMessage($chatId, 'Sesi pemesanan tidak valid. Silakan mulai kembali.');
+            return;
+        }
+
+        $jadwals = JadwalKunjungan::whereDate('tanggal', '>=', today())
+            ->where('status_jadwal', '!=', 'Tutup')
+            ->orderBy('tanggal')
+            ->get();
+
         $buttons = [];
 
-        foreach ($jadwals as $jadwal) {
-            $buttons[] = [[
-                'text' => '📅 ' . date(
-                    'd-m-Y',
-                    strtotime($jadwal->tanggal)
-                ),
-                'callback_data' => 'pilihjadwal_' . $jadwal->id_jadwal,
-            ]];
+        foreach ($jadwals as $jadwalAwal) {
+            $tersedia = true;
+
+            for ($i = 0; $i < $durasi; $i++) {
+                $tanggal = $jadwalAwal->tanggal->copy()
+                    ->addDays($i)
+                    ->toDateString();
+
+                $jadwalHarian = JadwalKunjungan::whereDate('tanggal', $tanggal)
+                    ->where('status_jadwal', '!=', 'Tutup')
+                    ->first();
+
+                if (!$jadwalHarian) {
+                    $tersedia = false;
+                    break;
+                }
+
+                $sisaKuota = (int) $jadwalHarian->kuota
+                    - $this->hitungKuotaTerpakai($jadwalHarian);
+
+                if ($sisaKuota < $jumlahWisatawan) {
+                    $tersedia = false;
+                    break;
+                }
+            }
+
+            if ($tersedia) {
+                $buttons[] = [[
+                    'text' => '📅 ' . $jadwalAwal->tanggal->format('d-m-Y'),
+                    'callback_data' => 'pilihjadwal_' . $jadwalAwal->id_jadwal,
+                ]];
+            }
+        }
+
+        if (empty($buttons)) {
+            $this->sendMessage(
+                $chatId,
+                'Maaf, belum ada tanggal yang memiliki kuota cukup untuk paket '
+                    . $paket->nama_paket . ' selama ' . $durasi . ' hari.'
+            );
+            return;
         }
 
         $this->sendMessage(
             $chatId,
             "✅ Paket berhasil dipilih!\n\n"
-                . "🎒 Paket: {$paket->nama_paket}\n\n"
-                . "Silakan pilih jadwal kunjungan yang tersedia.",
+                . "🎒 Paket: {$paket->nama_paket}\n"
+                . "📆 Durasi: {$durasi} hari\n\n"
+                . "Silakan pilih tanggal mulai kunjungan.",
             ['inline_keyboard' => $buttons]
         );
     }
+
+// ==========================================
+// MENAMPILKAN PILIHAN LAYANAN TAMBAHAN
+// ==========================================
+
+private function sendAdditionalServiceOptions($chatId, array $state)
+{
+    $layanans = Layanan::with('satuanHarga')
+        ->whereIn('id_satuan_harga', [1, 2])
+        ->orderBy('nama_layanan')
+        ->get();
+
+    $reply = "🛎️ PILIH LAYANAN TAMBAHAN\n\n";
+    $reply .= "Anda dapat memilih layanan tambahan berikut "
+        . "jika diperlukan.\n\n";
+
+    $buttons = [];
+
+    foreach ($layanans as $layanan) {
+        $satuan = $layanan->satuanHarga->nama_satuan
+            ?? 'Satuan tidak diketahui';
+
+        $harga = number_format(
+            (float) $layanan->harga,
+            0,
+            ',',
+            '.'
+        );
+
+        $reply .= "• {$layanan->nama_layanan}\n";
+        $reply .= "  Harga: Rp{$harga} / {$satuan}\n\n";
+
+        $buttons[] = [[
+            'text' => 'Pilih ' . $layanan->nama_layanan,
+            'callback_data' => 'pilihlayanan_' . $layanan->id_layanan,
+        ]];
+    }
+
+    if ($layanans->isEmpty()) {
+        $reply .= "Saat ini belum ada layanan tambahan tersedia.\n\n";
+    }
+
+    $reply .= "Silakan pilih layanan atau lewati langkah ini.";
+
+    $buttons[] = [[
+        'text' => '✅ Selesai Memilih',
+        'callback_data' => 'selesai_layanan',
+    ]];
+
+    $buttons[] = [[
+        'text' => '⏭️ Lewati',
+        'callback_data' => 'lewati_layanan',
+    ]];
+
+    $this->sendMessage(
+        $chatId,
+        $reply,
+        ['inline_keyboard' => $buttons]
+    );
+}
+
 
     // ==========================================
     // CEK JADWAL TERSEDIA
@@ -1166,10 +1518,13 @@ $this->sendMessage(
 
     private function sendAvailableSchedules($chatId)
     {
-        $jadwals = JadwalKunjungan::where('status_jadwal', 'Tersedia')
-            ->whereDate('tanggal', '>=', today())
+        $jadwals = JadwalKunjungan::whereDate('tanggal', '>=', today())
+            ->where('status_jadwal', '!=', 'Tutup')
             ->orderBy('tanggal')
-            ->get();
+            ->get()
+            ->filter(function ($jadwal) {
+                return ((int) $jadwal->kuota - $this->hitungKuotaTerpakai($jadwal)) > 0;
+            });
 
         if ($jadwals->isEmpty()) {
             $this->sendMessage(
@@ -1188,8 +1543,9 @@ $this->sendMessage(
         foreach ($jadwals as $index => $jadwal) {
             $tanggal = date('d-m-Y', strtotime($jadwal->tanggal));
 
+            $sisaKuota = max(0, (int) $jadwal->kuota - $this->hitungKuotaTerpakai($jadwal));
             $reply .= ($index + 1) . '. ' . $tanggal . "\n";
-            $reply .= "   Status: Tersedia\n\n";
+            $reply .= "   Sisa kuota: {$sisaKuota} orang\n\n";
         }
 
         $reply .= "Untuk melakukan pemesanan, silakan pilih menu Pemesanan Wisata.";
@@ -1208,8 +1564,14 @@ public static function notifyPaymentStatus(Pembayaran $pembayaran)
         $pemesanan = Pemesanan::with([
             'wisatawan',
             'paketWisata',
-            'jadwalKunjungan',
+            'jadwals',
         ])->find($pembayaran->id_pemesanan);
+
+        if ($pemesanan) {
+            $jadwalUtama = $pemesanan->jadwals->first()
+                ?? JadwalKunjungan::find($pemesanan->id_jadwal);
+            $pemesanan->setRelation('jadwalKunjungan', $jadwalUtama);
+        }
 
         if (!$pemesanan || !$pemesanan->wisatawan) {
             return false;
@@ -1360,8 +1722,14 @@ private static function sendETicket(
         $pemesanan = Pemesanan::with([
             'wisatawan',
             'paketWisata',
-            'jadwalKunjungan',
+            'jadwals',
         ])->find($pembayaran->id_pemesanan);
+
+        if ($pemesanan) {
+            $jadwalUtama = $pemesanan->jadwals->first()
+                ?? JadwalKunjungan::find($pemesanan->id_jadwal);
+            $pemesanan->setRelation('jadwalKunjungan', $jadwalUtama);
+        }
 
         if (
             !$pemesanan ||
@@ -1526,7 +1894,7 @@ private static function sendETicket(
 
         $pemesanans = Pemesanan::with([
             'paketWisata',
-            'jadwalKunjungan',
+            'jadwals',
             'pembayaran',
         ])
             ->where('id_wisatawan', $wisatawan->id_wisatawan)
@@ -1548,14 +1916,15 @@ private static function sendETicket(
 
         foreach ($pemesanans as $pemesanan) {
             $pembayaran = $pemesanan->pembayaran;
+            $jadwalUtama = $pemesanan->jadwals->first()
+                ?? JadwalKunjungan::find($pemesanan->id_jadwal);
 
             $tanggalPemesanan = $pemesanan->tanggal_pesan
                 ? date('d-m-Y', strtotime($pemesanan->tanggal_pesan))
                 : '-';
-            $tanggalKunjungan = $pemesanan->jadwalKunjungan?->tanggal
-                ? date('d-m-Y',
-                strtotime($pemesanan->jadwalKunjungan->tanggal))
-            : '-';
+            $tanggalKunjungan = $pemesanan->jadwals->isNotEmpty()
+                ? $pemesanan->jadwals->sortBy('tanggal')->map(fn ($jadwal) => $jadwal->tanggal->format('d-m-Y'))->implode(', ')
+                : ($jadwalUtama?->tanggal ? $jadwalUtama->tanggal->format('d-m-Y') : '-');
 
             $namaPaket = $pemesanan->paketWisata?->nama_paket
                 ?? 'Tidak tersedia';

@@ -15,11 +15,13 @@ class PaketWisata extends Model
         'nama_paket',
         'deskripsi',
         'harga',
+        'durasi',
         'fasilitas',
     ];
 
     protected $casts = [
         'harga' => 'decimal:2',
+        'durasi' => 'integer',
     ];
 
     public function detailPaketWisata(): HasMany

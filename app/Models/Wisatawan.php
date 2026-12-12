@@ -11,10 +11,8 @@ class Wisatawan extends Model
     protected $primaryKey = 'id_wisatawan';
 
     protected $fillable = [
-        'nama',
-        'email',
-        'no_telp',
-        'alamat',
-        'telegram_chat_id',
-    ];
+    'nama',
+    'no_telp',
+    'telegram_chat_id',
+];
 }
