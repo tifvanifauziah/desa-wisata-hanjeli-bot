@@ -29,13 +29,10 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-
-            // CUSTOM LOGIN SIAGa5 HUB
+            ->darkMode(false)
             ->login(Login::class)
-
             ->brandLogo(fn () => view('filament.components.brand'))
             ->brandLogoHeight('45px')
-
             ->navigationGroups([
                 NavigationGroup::make()->label('Master Data'),
                 NavigationGroup::make()->label('Operasional Wisata'),
@@ -507,7 +504,7 @@ class AdminPanelProvider extends PanelProvider
                             left: 50%;
                             transform: translate(-50%, -50%);
                             border-radius: 50%;
-                            background-image: url("/images/logo SIAga5.PNG");
+                            background-image: url("/images/logo Siaga5.png");
                             background-repeat: no-repeat;
                             background-position: center;
                             background-size: cover;
