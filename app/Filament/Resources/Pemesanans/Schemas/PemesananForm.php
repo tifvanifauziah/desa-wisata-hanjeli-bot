@@ -39,9 +39,8 @@ class PemesananForm
      * Per Rombongan = 1.
      * Satuan lainnya = jumlah yang diinput admin.
      */
-    private static function getJumlahLayanan(
-        array $item,
-    ): int {
+    private static function getJumlahLayanan(array $item): int
+    {
         $satuan = self::getSatuan($item['id_layanan'] ?? null);
 
         if (str_contains($satuan, 'rombongan')) {
@@ -71,6 +70,28 @@ class PemesananForm
         }
 
         return $total;
+    }
+
+    /**
+     * Menghitung total seluruh pemesanan.
+     *
+     * Total paket + total layanan tambahan.
+     */
+    private static function hitungTotalPemesanan(array $data): float
+    {
+        $paket = PaketWisata::find($data['id_paket'] ?? null);
+
+        $jumlahWisatawan = (int) ($data['jumlah_wisatawan'] ?? 0);
+
+        $totalPaket = $paket
+            ? (float) $paket->harga * $jumlahWisatawan
+            : 0;
+
+        $totalLayanan = self::hitungTotalLayanan(
+            $data['layanan'] ?? []
+        );
+
+        return $totalPaket + $totalLayanan;
     }
 
     public static function configure(Schema $schema): Schema
@@ -282,18 +303,14 @@ class PemesananForm
                                 ->numeric()
                                 ->minValue(1)
                                 ->default(1)
-
-                                // Hanya Per Rombongan yang tidak membutuhkan input jumlah.
                                 ->visible(fn (Get $get) => ! str_contains(
                                     self::getSatuan($get('id_layanan')),
                                     'rombongan'
                                 ))
-
                                 ->required(fn (Get $get) => ! str_contains(
                                     self::getSatuan($get('id_layanan')),
                                     'rombongan'
                                 ))
-
                                 ->live()
                                 ->helperText(
                                     'Isi jumlah orang, jam, unit, atau satuan lainnya.'
@@ -312,7 +329,6 @@ class PemesananForm
                     Placeholder::make('total_layanan_preview')
                         ->label('Perkiraan Total Layanan Tambahan')
                         ->content(function (Get $get) {
-
                             $total = self::hitungTotalLayanan(
                                 $get('layanan') ?? []
                             );
@@ -328,29 +344,14 @@ class PemesananForm
 
                     /*
                     |--------------------------------------------------------------------------
-                    | TOTAL PEMBAYARAN
+                    | TOTAL TAGIHAN
                     |--------------------------------------------------------------------------
                     */
 
                     Placeholder::make('total_pembayaran_preview')
-                        ->label('Perkiraan Total Pembayaran')
+                        ->label('Total Tagihan')
                         ->content(function (Get $get) {
-
-                            $paket = PaketWisata::find($get('id_paket'));
-
-                            $jumlahWisatawan = (int) (
-                                $get('jumlah_wisatawan') ?? 0
-                            );
-
-                            $totalPaket = $paket
-                                ? (float) $paket->harga * $jumlahWisatawan
-                                : 0;
-
-                            $totalLayanan = self::hitungTotalLayanan(
-                                $get('layanan') ?? []
-                            );
-
-                            $total = $totalPaket + $totalLayanan;
+                            $total = self::hitungTotalPemesanan($get());
 
                             return 'Rp ' . number_format(
                                 $total,

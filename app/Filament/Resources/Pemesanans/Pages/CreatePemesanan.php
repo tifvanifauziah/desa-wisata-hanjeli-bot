@@ -49,7 +49,6 @@ class CreatePemesanan extends CreateRecord
 
                 $nomorTelepon = $data['no_telp_wisatawan_baru'];
 
-                // Gunakan wisatawan lama jika nomor telepon sudah terdaftar.
                 $wisatawan = Wisatawan::where('no_telp', $nomorTelepon)
                     ->first();
 
@@ -125,7 +124,7 @@ class CreatePemesanan extends CreateRecord
 
             /*
             |--------------------------------------------------------------------------
-            | 5. AMBIL DAN KUNCI JADWAL
+            | 5. CEK KETERSEDIAAN JADWAL
             |--------------------------------------------------------------------------
             */
 
@@ -143,12 +142,6 @@ class CreatePemesanan extends CreateRecord
                 ]);
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | 6. VALIDASI STATUS DAN KUOTA SEMUA TANGGAL
-            |--------------------------------------------------------------------------
-            */
-
             foreach ($tanggalKunjungan as $tanggal) {
 
                 $jadwal = $jadwals->get($tanggal);
@@ -162,10 +155,6 @@ class CreatePemesanan extends CreateRecord
                     ]);
                 }
 
-                /*
-                 * Menghitung pemesanan lama melalui id_jadwal
-                 * dan pemesanan multi-hari melalui tabel pivot.
-                 */
                 $jumlahTerpesan = Pemesanan::query()
                     ->where('status_pemesanan', '!=', 'Dibatalkan')
                     ->where(function ($query) use ($jadwal) {
@@ -181,10 +170,12 @@ class CreatePemesanan extends CreateRecord
                                 $jadwal->id_jadwal
                             );
                         });
+
                     })
                     ->sum('jumlah_wisatawan');
 
-                $sisaKuota = (int) $jadwal->kuota - (int) $jumlahTerpesan;
+                $sisaKuota = (int) $jadwal->kuota
+                    - (int) $jumlahTerpesan;
 
                 if ($sisaKuota < $jumlahWisatawan) {
                     throw ValidationException::withMessages([
@@ -198,7 +189,7 @@ class CreatePemesanan extends CreateRecord
 
             /*
             |--------------------------------------------------------------------------
-            | 7. SIMPAN PEMESANAN
+            | 6. BUAT DATA PEMESANAN
             |--------------------------------------------------------------------------
             */
 
@@ -210,13 +201,12 @@ class CreatePemesanan extends CreateRecord
                 'tanggal_pesan' => $data['tanggal_pesan'],
                 'jumlah_wisatawan' => $jumlahWisatawan,
                 'total_biaya' => $totalPaket,
-                'status_pemesanan' =>
-                    $data['status_pemesanan'] ?? 'Menunggu Pembayaran',
+                'status_pemesanan' => 'Menunggu Pembayaran',
             ]);
 
             /*
             |--------------------------------------------------------------------------
-            | 8. HUBUNGKAN SEMUA TANGGAL KE PEMESANAN
+            | 7. SIMPAN JADWAL PEMESANAN
             |--------------------------------------------------------------------------
             */
 
@@ -226,7 +216,7 @@ class CreatePemesanan extends CreateRecord
 
             /*
             |--------------------------------------------------------------------------
-            | 9. SIMPAN LAYANAN TAMBAHAN
+            | 8. SIMPAN LAYANAN TAMBAHAN
             |--------------------------------------------------------------------------
             */
 
@@ -244,7 +234,6 @@ class CreatePemesanan extends CreateRecord
                     continue;
                 }
 
-                // Cegah layanan yang sama dipilih dua kali.
                 if (in_array($idLayanan, $layananTerpilih)) {
                     throw ValidationException::withMessages([
                         'layanan' =>
@@ -267,16 +256,12 @@ class CreatePemesanan extends CreateRecord
                     trim($layanan->satuanHarga?->nama_satuan ?? '')
                 );
 
-                /*
-                 * Per Rombongan:
-                 * Selalu dihitung satu kali.
-                 *
-                 * Per Orang, Per Jam, Per Unit, dan satuan lainnya:
-                 * Menggunakan jumlah yang diisi admin.
-                 */
                 if (str_contains($namaSatuan, 'rombongan')) {
+
                     $jumlah = 1;
+
                 } else {
+
                     $jumlah = (int) ($item['jumlah'] ?? 0);
 
                     if ($jumlah < 1) {
@@ -305,29 +290,38 @@ class CreatePemesanan extends CreateRecord
 
             /*
             |--------------------------------------------------------------------------
-            | 10. HITUNG TOTAL KESELURUHAN
+            | 9. HITUNG TOTAL TAGIHAN
             |--------------------------------------------------------------------------
             */
 
-            $totalPembayaran = $totalPaket + $totalLayanan;
+            $totalTagihan = $totalPaket + $totalLayanan;
 
             $pemesanan->update([
-                'total_biaya' => $totalPembayaran,
+                'total_biaya' => $totalTagihan,
             ]);
 
             /*
             |--------------------------------------------------------------------------
-            | 11. BUAT PEMBAYARAN AWAL
+            | 10. BUAT SATU DATA PEMBAYARAN UTAMA
             |--------------------------------------------------------------------------
+            |
+            | Tidak menggunakan DP atau Lunas di awal pemesanan.
+            | Nominal awal 0 karena belum ada pembayaran yang diterima.
+            | Pencatatan pembayaran dilakukan melalui menu Pembayaran.
+            |
             */
 
             Pembayaran::create([
                 'id_pemesanan' => $pemesanan->id_pemesanan,
                 'id_user' => $admin->id,
-                'tanggal_bayar' => now()->toDateString(),
+                'tanggal_bayar' => now(),
                 'status_pembayaran' => 'Menunggu Pembayaran',
                 'metode_pembayaran' => 'Belum Dibayar',
-                'nominal' => $totalPembayaran,
+                'nominal' => 0,
+                'jenis_pembayaran' => 'Pembayaran',
+                'bukti_pembayaran' => null,
+                'alasan_penolakan' => null,
+                'keterangan_penolakan' => null,
             ]);
 
             return $pemesanan;
@@ -336,18 +330,18 @@ class CreatePemesanan extends CreateRecord
 
     /*
     |--------------------------------------------------------------------------
-    | REDIRECT SETELAH BERHASIL
+    | 11. REDIRECT SETELAH PEMESANAN BERHASIL
     |--------------------------------------------------------------------------
     */
 
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('index');
+        return route('filament.admin.resources.pemesanans.index');
     }
 
     /*
     |--------------------------------------------------------------------------
-    | NOTIFIKASI
+    | 12. NOTIFIKASI
     |--------------------------------------------------------------------------
     */
 
@@ -357,7 +351,7 @@ class CreatePemesanan extends CreateRecord
             ->success()
             ->title('Pemesanan berhasil dibuat')
             ->body(
-                'Data wisatawan, pemesanan, jadwal, layanan tambahan, dan pembayaran berhasil disimpan.'
+                'Data wisatawan, pemesanan, jadwal, layanan tambahan, dan satu data pembayaran berhasil disimpan.'
             );
     }
 }

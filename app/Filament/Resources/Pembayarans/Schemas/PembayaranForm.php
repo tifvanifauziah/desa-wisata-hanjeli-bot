@@ -5,10 +5,10 @@ namespace App\Filament\Resources\Pembayarans\Schemas;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\FileUpload;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
-use Illuminate\Support\HtmlString;
 
 class PembayaranForm
 {
@@ -16,13 +16,16 @@ class PembayaranForm
     {
         return $schema
             ->components([
+
                 Grid::make(2)
                     ->schema([
 
                         TextInput::make('id_pemesanan')
                             ->label('ID Pemesanan')
                             ->numeric()
-                            ->required(),
+                            ->required()
+                            ->disabled()
+                            ->dehydrated(),
 
                         TextInput::make('id_user')
                             ->label('ID Admin')
@@ -32,7 +35,7 @@ class PembayaranForm
                             ->placeholder('Diisi otomatis saat verifikasi'),
 
                         DateTimePicker::make('tanggal_bayar')
-                            ->label('Tanggal Pembayaran')
+                            ->label('Tanggal dan Jam Pembayaran')
                             ->displayFormat('d M Y H:i')
                             ->seconds(false),
 
@@ -44,40 +47,75 @@ class PembayaranForm
                                 'Terverifikasi' => 'Terverifikasi',
                                 'Ditolak' => 'Ditolak',
                             ])
-                            ->required(),
+                            ->default('Menunggu Pembayaran')
+                            ->disabled()
+                            ->dehydrated(),
 
-                        TextInput::make('metode_pembayaran')
+                        Select::make('metode_pembayaran')
                             ->label('Metode Pembayaran')
+                            ->options([
+                                'Transfer Bank' => 'Transfer Bank',
+                                'Tunai' => 'Tunai',
+                                'QRIS' => 'QRIS',
+                            ])
+                            ->placeholder('Pilih Metode Pembayaran')
                             ->required(),
 
                         TextInput::make('nominal')
                             ->label('Nominal Pembayaran')
-                            ->numeric()
                             ->prefix('Rp')
                             ->required()
-                            ->minValue(0),
+                            ->formatStateUsing(fn ($state) =>
+                                $state !== null
+                                    ? number_format(
+                                        (float) $state,
+                                        0,
+                                        ',',
+                                        '.'
+                                    )
+                                    : null
+                            )
+                            ->dehydrateStateUsing(fn ($state) =>
+                                (int) preg_replace(
+                                    '/\D/',
+                                    '',
+                                    (string) $state
+                                )
+                            )
+                            ->rules([
+                                'required',
+                                'regex:/^[0-9.]+$/',
+                            ])
+                            ->helperText(
+                                'Masukkan nominal pembayaran. Contoh: Rp4.675.000.'
+                            ),
 
-                        Placeholder::make('preview_bukti')
-                            ->label('Bukti Pembayaran')
-                            ->content(function ($record) {
-                                if (!$record || !$record->bukti_pembayaran) {
-                                    return 'Belum ada bukti pembayaran.';
+                        FileUpload::make('bukti_pembayaran')
+                            ->label('Upload Bukti Pembayaran')
+                            ->image()
+                            ->disk('public')
+                            ->directory('bukti-pembayaran')
+                            ->visibility('public')
+                            ->imagePreviewHeight('250')
+                            ->maxSize(5120)
+                            ->openable()
+                            ->downloadable()
+                            ->live()
+                            ->afterStateUpdated(function ($state, Set $set) {
+                                if ($state) {
+                                    $set(
+                                        'status_pembayaran',
+                                        'Menunggu Verifikasi'
+                                    );
                                 }
-
-                                $url = asset(
-                                    'storage/' . $record->bukti_pembayaran
-                                );
-
-                                return new HtmlString(
-                                    '<a href="' . $url . '" target="_blank">' .
-                                    '<img src="' . $url . '" ' .
-                                    'style="max-width: 400px; height: auto; border-radius: 10px;">' .
-                                    '</a>'
-                                );
                             })
+                            ->helperText(
+                                'Upload bukti pembayaran. Maksimal 5 MB.'
+                            )
                             ->columnSpanFull(),
 
                     ]),
+
             ]);
     }
 }

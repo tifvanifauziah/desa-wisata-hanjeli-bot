@@ -6,9 +6,7 @@ use App\Http\Controllers\PembagianPendapatanPdfController;
 use App\Http\Controllers\PembayaranPdfController;
 use App\Http\Controllers\PemesananPdfController;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/admin/login');
 
 Route::post('/telegram/webhook', [TelegramBotController::class, 'webhook']);
 
