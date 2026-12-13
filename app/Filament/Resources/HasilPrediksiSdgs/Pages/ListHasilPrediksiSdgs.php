@@ -19,7 +19,7 @@ use Filament\Support\Enums\Width;
 class ListHasilPrediksiSdgs extends Page
 {
     protected static string $resource = HasilPrediksiSdgResource::class;
-    protected string $view = 'Filament.pages.list-hasil-prediksi-sdgs';
+    protected string $view = 'filament.pages.list-hasil-prediksi-sdgs';
     protected Width|string|null $maxContentWidth = Width::Full;
     protected function getHeaderActions(): array
     {

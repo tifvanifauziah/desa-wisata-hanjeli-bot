@@ -10,7 +10,7 @@ use Filament\Widgets\Widget;
 
 class HasilPrediksiChart extends Widget
 {
-    protected string $view = 'Filament.widgets.hasil-prediksi-chart';
+    protected string $view = 'filament.widgets.hasil-prediksi-chart';
 
     protected int | string | array $columnSpan = 'full';
 
