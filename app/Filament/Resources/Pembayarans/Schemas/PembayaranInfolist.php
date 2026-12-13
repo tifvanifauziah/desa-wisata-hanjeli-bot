@@ -108,18 +108,117 @@ class PembayaranInfolist
                                 })
                                 ->extraEntryWrapperAttributes($whiteBox),
 
-                            TextEntry::make('total_pembayaran')
-                                ->label('Total Pembayaran')
-                                ->getStateUsing(
-                                    fn ($record) =>
-                                        'Rp ' . number_format(
-                                            (float) ($record->nominal ?? 0),
-                                            0,
-                                            ',',
-                                            '.'
-                                        )
-                                )
+                            TextEntry::make('total_tagihan')
+                                ->label('Total Tagihan Keseluruhan')
+                                ->getStateUsing(function ($record) {
+                                    $pemesanan = $record->pemesanan;
+
+                                    if (! $pemesanan) {
+                                        return '-';
+                                    }
+
+                                    $totalPaket = (float) (
+                                        $pemesanan->paketWisata?->harga ?? 0
+                                    ) * (int) $pemesanan->jumlah_wisatawan;
+
+                                    $totalLayanan = (float) (
+                                        $pemesanan->layananTambahan
+                                            ?->sum('subtotal') ?? 0
+                                    );
+
+                                    $totalTagihan = $totalPaket + $totalLayanan;
+
+                                    return 'Rp ' . number_format(
+                                        $totalTagihan,
+                                        0,
+                                        ',',
+                                        '.'
+                                    );
+                                })
                                 ->weight('bold')
+                                ->extraEntryWrapperAttributes($whiteBox),
+
+                            TextEntry::make('total_terbayar')
+                                ->label('Total Pembayaran Terverifikasi')
+                                ->getStateUsing(function ($record) {
+                                    $totalTerbayar = $record->pemesanan
+                                        ?->pembayarans
+                                        ?->where('status_pembayaran', 'Terverifikasi')
+                                        ->sum('nominal') ?? 0;
+
+                                    return 'Rp ' . number_format(
+                                        (float) $totalTerbayar,
+                                        0,
+                                        ',',
+                                        '.'
+                                    );
+                                })
+                                ->weight('bold')
+                                ->extraEntryWrapperAttributes($whiteBox),
+
+                            TextEntry::make('sisa_tagihan')
+                                ->label('Sisa Tagihan')
+                                ->getStateUsing(function ($record) {
+                                    $pemesanan = $record->pemesanan;
+
+                                    if (! $pemesanan) {
+                                        return '-';
+                                    }
+
+                                    $totalPaket = (float) (
+                                        $pemesanan->paketWisata?->harga ?? 0
+                                    ) * (int) $pemesanan->jumlah_wisatawan;
+
+                                    $totalLayanan = (float) (
+                                        $pemesanan->layananTambahan
+                                            ?->sum('subtotal') ?? 0
+                                    );
+
+                                    $totalTagihan = $totalPaket + $totalLayanan;
+
+                                    $totalTerbayar = $pemesanan->pembayarans
+                                        ?->where('status_pembayaran', 'Terverifikasi')
+                                        ->sum('nominal') ?? 0;
+
+                                    $sisa = max(
+                                        0,
+                                        $totalTagihan - (float) $totalTerbayar
+                                    );
+
+                                    return 'Rp ' . number_format(
+                                        $sisa,
+                                        0,
+                                        ',',
+                                        '.'
+                                    );
+                                })
+                                ->weight('bold')
+                                ->color(function ($record) {
+                                    $pemesanan = $record->pemesanan;
+
+                                    if (! $pemesanan) {
+                                        return 'gray';
+                                    }
+
+                                    $totalPaket = (float) (
+                                        $pemesanan->paketWisata?->harga ?? 0
+                                    ) * (int) $pemesanan->jumlah_wisatawan;
+
+                                    $totalLayanan = (float) (
+                                        $pemesanan->layananTambahan
+                                            ?->sum('subtotal') ?? 0
+                                    );
+
+                                    $totalTagihan = $totalPaket + $totalLayanan;
+
+                                    $totalTerbayar = $pemesanan->pembayarans
+                                        ?->where('status_pembayaran', 'Terverifikasi')
+                                        ->sum('nominal') ?? 0;
+
+                                    return (float) $totalTerbayar >= $totalTagihan
+                                        ? 'success'
+                                        : 'warning';
+                                })
                                 ->extraEntryWrapperAttributes($whiteBox),
 
                             TextEntry::make('daftar_layanan')
@@ -191,6 +290,13 @@ class PembayaranInfolist
                                 ->placeholder('-')
                                 ->extraEntryWrapperAttributes($whiteBox),
 
+                            TextEntry::make('jenis_pembayaran')
+                                ->label('Jenis Pembayaran')
+                                ->formatStateUsing(fn () => 'Pembayaran')
+                                ->badge()
+                                ->color('gray')
+                                ->extraEntryWrapperAttributes($whiteBox),
+
                             TextEntry::make('tanggal_bayar')
                                 ->label('Tanggal Pembayaran')
                                 ->dateTime('d M Y H:i')
@@ -212,6 +318,7 @@ class PembayaranInfolist
 
                             TextEntry::make('metode_pembayaran')
                                 ->label('Metode Pembayaran')
+                                ->placeholder('-')
                                 ->extraEntryWrapperAttributes($whiteBox),
 
                             TextEntry::make('nominal')

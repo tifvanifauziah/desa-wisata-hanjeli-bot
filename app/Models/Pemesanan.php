@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\Wisatawan;
 use App\Models\JadwalKunjungan;
 use App\Models\PaketWisata;
@@ -33,7 +34,7 @@ class Pemesanan extends Model
         'total_biaya' => 'decimal:2',
     ];
 
-    public function wisatawan()
+    public function wisatawan(): BelongsTo
     {
         return $this->belongsTo(
             Wisatawan::class,
@@ -42,8 +43,7 @@ class Pemesanan extends Model
         );
     }
 
-    // Relasi ke satu jadwal utama (kompatibilitas kode lama)
-    public function jadwalKunjungan()
+    public function jadwalKunjungan(): BelongsTo
     {
         return $this->belongsTo(
             JadwalKunjungan::class,
@@ -52,7 +52,6 @@ class Pemesanan extends Model
         );
     }
 
-    // Relasi ke banyak jadwal melalui tabel pivot
     public function jadwals()
     {
         return $this->belongsToMany(
@@ -65,7 +64,7 @@ class Pemesanan extends Model
         );
     }
 
-    public function paketWisata()
+    public function paketWisata(): BelongsTo
     {
         return $this->belongsTo(
             PaketWisata::class,
@@ -74,7 +73,9 @@ class Pemesanan extends Model
         );
     }
 
-    public function pembayaran()
+    // Relasi lama tetap dipertahankan
+    // untuk menjaga kompatibilitas fitur yang sudah berjalan.
+    public function pembayaran(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(
             Pembayaran::class,
@@ -83,13 +84,58 @@ class Pemesanan extends Model
         );
     }
 
-    // Relasi ke Layanan Tambahan
+    // Relasi baru: satu pemesanan dapat memiliki banyak transaksi.
+    public function pembayarans(): HasMany
+    {
+        return $this->hasMany(
+            Pembayaran::class,
+            'id_pemesanan',
+            'id_pemesanan'
+        );
+    }
+
     public function layananTambahan(): HasMany
     {
         return $this->hasMany(
             LayananTambahan::class,
             'id_pemesanan',
             'id_pemesanan'
+        );
+    }
+
+    // Menghitung total harga paket.
+    public function getTotalHargaPaketAttribute(): float
+    {
+        return (float) ($this->paketWisata?->harga ?? 0)
+            * (int) $this->jumlah_wisatawan;
+    }
+
+    // Menghitung total layanan tambahan.
+    public function getTotalLayananAttribute(): float
+    {
+        return (float) $this->layananTambahan()->sum('subtotal');
+    }
+
+    // Menghitung total seluruh tagihan.
+    public function getTotalTagihanAttribute(): float
+    {
+        return $this->total_harga_paket + $this->total_layanan;
+    }
+
+    // Menghitung jumlah pembayaran yang sudah diverifikasi.
+    public function getTotalTerbayarAttribute(): float
+    {
+        return (float) $this->pembayarans()
+            ->where('status_pembayaran', 'Terverifikasi')
+            ->sum('nominal');
+    }
+
+    // Menghitung sisa tagihan.
+    public function getSisaTagihanAttribute(): float
+    {
+        return max(
+            0,
+            $this->total_tagihan - $this->total_terbayar
         );
     }
 }

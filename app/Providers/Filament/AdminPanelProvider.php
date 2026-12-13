@@ -33,7 +33,7 @@ class AdminPanelProvider extends PanelProvider
             // CUSTOM LOGIN SIAGa5 HUB
             ->login(Login::class)
 
-            ->brandLogo(fn () => view('filament.Components.brand'))
+            ->brandLogo(fn () => view('filament.components.brand'))
             ->brandLogoHeight('45px')
 
             ->navigationGroups([

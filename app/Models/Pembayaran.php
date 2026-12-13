@@ -3,8 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Pemesanan;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pembayaran extends Model
@@ -21,6 +19,7 @@ class Pembayaran extends Model
         'bukti_pembayaran',
         'metode_pembayaran',
         'nominal',
+        'jenis_pembayaran',
         'alasan_penolakan',
         'keterangan_penolakan',
     ];
