@@ -2,7 +2,7 @@
 <div class="siaga-brand">
     <div class="siaga-brand-logo-wrapper">
         <img
-            src="{{ asset('images/logoSIAga5.PNG') }}"
+            src="{{ asset('images/logoSiaga5.png') }}"
             alt="Logo SIAga5 Hub"
             class="siaga-brand-logo"
         >

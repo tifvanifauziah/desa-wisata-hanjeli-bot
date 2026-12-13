@@ -12,7 +12,7 @@
 
                 <div class="siaga-logo-wrapper">
                     <img
-                        src="{{ asset('images/logoSIAga5.PNG') }}"
+                        src="{{ asset('images/logoSiaga5.png') }}"
                         alt="Logo SIAGa5"
                         class="siaga-main-logo"
                     >
@@ -44,7 +44,7 @@
                 <span>Powered by</span>
 
                 <img
-                    src="{{ asset('images/logoSiaga5.PNG') }}"
+                    src="{{ asset('images/logoSiaga5.png') }}"
                     alt="SIAga5"
                 >
             </div>

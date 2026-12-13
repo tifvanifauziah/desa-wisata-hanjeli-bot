@@ -579,7 +579,7 @@
 
         <div class="dashboard-logo">
             <img
-                src="{{ asset('images/logoSIAga5.png') }}"
+                src="{{ asset('images/logoSiaga5.png') }}"
                 alt="Logo SIAGa5"
             >
         </div>
