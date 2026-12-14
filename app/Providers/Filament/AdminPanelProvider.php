@@ -9,7 +9,6 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Filament\Navigation\NavigationGroup;
@@ -33,48 +32,95 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             ->brandLogo(fn () => view('filament.components.brand'))
             ->brandLogoHeight('45px')
+
             ->navigationGroups([
                 NavigationGroup::make()->label('Master Data'),
+                NavigationGroup::make()->label('Master Data Wisata'),
+                NavigationGroup::make()->label('Master Data SDGs'),
                 NavigationGroup::make()->label('Operasional Wisata'),
                 NavigationGroup::make()->label('Transaksi Wisata'),
                 NavigationGroup::make()->label('Monitoring dan Evaluasi SDGs'),
             ])
 
+            // =====================================
+            // WARNA UTAMA HIJAU HANJELI
+            // =====================================
+
             ->colors([
-                'primary' => Color::Green,
+                'primary' => [
+                    50 => '#F3F8EE',
+                    100 => '#E5EFD9',
+                    200 => '#CFE2BC',
+                    300 => '#B5D294',
+                    400 => '#91B96B',
+                    500 => '#6F9F45',
+                    600 => '#5E893A',
+                    700 => '#4B6D30',
+                    800 => '#3D572A',
+                    900 => '#344A26',
+                    950 => '#1B2814',
+                ],
             ])
+
+            // NOTIFIKASI PEMBAYARAN DI SEBELAH KIRI SEARCH BAR
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
+                fn () => view('filament.components.payment-notification')
+            )
 
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): string => '
                     <style>
 
+                        :root {
+                            --hanjeli-green: #6F9F45;
+                            --hanjeli-green-dark: #4B6D30;
+                            --hanjeli-green-deep: #344A26;
+                            --hanjeli-green-light: #F3F8EE;
+                            --hanjeli-green-soft: #E5EFD9;
+                            --hanjeli-border: #DCE8D2;
+                            --hanjeli-background: #F5F8F1;
+                        }
+
                         /* =====================================
-                           SIDEBAR HIJAU TUA
+                           SIDEBAR HIJAU TEAL
                         ===================================== */
 
                         .fi-sidebar,
                         .fi-sidebar-header,
                         .fi-sidebar-nav {
-                            background-color: #174A2C !important;
+                            background: linear-gradient(
+                                180deg,
+                                #2D9186 0%,
+                                #278A7F 45%,
+                                #20776F 100%
+                            ) !important;
                         }
 
+                        /* JUDUL GRUP MENU */
+
                         .fi-sidebar-group-label {
-                            color: #C7DDCC !important;
+                            color: #E5F5F2 !important;
+                            font-weight: 700 !important;
                         }
+
+                        /* TULISAN DAN IKON MENU */
 
                         .fi-sidebar-item-label,
                         .fi-sidebar-item-icon {
                             color: #FFFFFF !important;
                         }
 
+                        /* MENU AKTIF */
+
                         .fi-sidebar-item.fi-active > a,
                         .fi-sidebar-item.fi-active > button,
                         .fi-sidebar-item > a.fi-active,
                         .fi-sidebar-item > a[aria-current="page"],
                         .fi-sidebar-item > button[aria-current="page"] {
-                            background: #34764D !important;
-                            background-color: #34764D !important;
+                            background: #1E6F68 !important;
+                            background-color: #1E6F68 !important;
                             background-image: none !important;
                             border-radius: 8px !important;
                         }
@@ -84,15 +130,19 @@ class AdminPanelProvider extends PanelProvider
                             background: transparent !important;
                         }
 
+                        /* HOVER MENU */
+
                         .fi-sidebar-item > a:hover,
                         .fi-sidebar-item > button:hover {
-                            background-color: #286541 !important;
+                            background-color: #238078 !important;
                         }
 
                         .fi-sidebar-item.fi-active .fi-sidebar-item-label,
                         .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
                             color: #FFFFFF !important;
                         }
+
+                        /* ANIMASI MENU */
 
                         .fi-sidebar-item a,
                         .fi-sidebar-item button,
@@ -106,6 +156,14 @@ class AdminPanelProvider extends PanelProvider
                             scale: 1.06 !important;
                         }
 
+                        /* =====================================
+                           HEADER
+                        ===================================== */
+
+                        .fi-topbar {
+                            background-color: #FFFFFF !important;
+                            border-bottom: 1px solid var(--hanjeli-border) !important;
+                        }
 
                         /* =====================================
                            ANIMASI HOVER TOMBOL AKSI
@@ -122,9 +180,8 @@ class AdminPanelProvider extends PanelProvider
                         button.fi-btn:hover,
                         a.fi-btn:hover {
                             scale: 1.06 !important;
-                            box-shadow: 0 4px 12px rgba(36, 88, 58, 0.18) !important;
+                            box-shadow: 0 4px 12px rgba(111, 159, 69, 0.18) !important;
                         }
-
 
                         /* =====================================
                            ANIMASI BANNER
@@ -136,9 +193,8 @@ class AdminPanelProvider extends PanelProvider
 
                         .fi-page [style*="linear-gradient"]:hover {
                             transform: scale(1.02) !important;
-                            box-shadow: 0 8px 22px rgba(36, 88, 58, 0.22) !important;
+                            box-shadow: 0 8px 22px rgba(111, 159, 69, 0.22) !important;
                         }
-
 
                         /* =====================================
                            ANIMASI KARTU STATISTIK
@@ -150,9 +206,8 @@ class AdminPanelProvider extends PanelProvider
 
                         .fi-wi-stats-overview-stat:hover {
                             transform: scale(1.04) !important;
-                            box-shadow: 0 8px 20px rgba(36, 88, 58, 0.15) !important;
+                            box-shadow: 0 8px 20px rgba(111, 159, 69, 0.15) !important;
                         }
-
 
                         /* =====================================
                            ANIMASI GRAFIK
@@ -164,9 +219,8 @@ class AdminPanelProvider extends PanelProvider
 
                         .fi-wi-chart:hover {
                             transform: scale(1.02) !important;
-                            box-shadow: 0 8px 20px rgba(36, 88, 58, 0.15) !important;
+                            box-shadow: 0 8px 20px rgba(111, 159, 69, 0.15) !important;
                         }
-
 
                         /* =====================================
                            STYLE DASAR SEMUA TABEL
@@ -213,7 +267,6 @@ class AdminPanelProvider extends PanelProvider
                             max-width: none !important;
                         }
 
-
                         /* =====================================
                            MEMPERLEBAR HALAMAN TABEL
                         ===================================== */
@@ -248,9 +301,8 @@ class AdminPanelProvider extends PanelProvider
                             max-width: none !important;
                         }
 
-
                         /* =====================================
-                           HEADER KOLOM TABEL HIJAU
+                           HEADER KOLOM TABEL TEAL
                         ===================================== */
 
                         .pemesanan-table thead,
@@ -307,10 +359,9 @@ class AdminPanelProvider extends PanelProvider
                         :is(.pembayaran-table, .pembagian-pendapatan-table) thead tr,
                         :is(.pembayaran-table, .pembagian-pendapatan-table) thead th,
                         :is(.pembayaran-table, .pembagian-pendapatan-table) .fi-ta-header-cell {
-                            background-color: #176B50 !important;
-                            border-color: #2D8064 !important;
+                            background-color: #278A7F !important;
+                            border-color: #20776F !important;
                         }
-
 
                         /* =====================================
                            TEKS HEADER PUTIH
@@ -374,7 +425,6 @@ class AdminPanelProvider extends PanelProvider
                             font-weight: 600 !important;
                         }
 
-
                         /* =====================================
                            HILANGKAN HEADER KOSONG
                         ===================================== */
@@ -395,7 +445,6 @@ class AdminPanelProvider extends PanelProvider
                             box-shadow: none !important;
                         }
 
-
                         /* =====================================
                            WARNA DASAR BARIS DATA
                         ===================================== */
@@ -415,9 +464,8 @@ class AdminPanelProvider extends PanelProvider
                             transition: background-color 0.2s ease;
                         }
 
-
                         /* =====================================
-                           BARIS SELANG-SELING
+                           BARIS SELANG-SELING HIJAU MUDA
                         ===================================== */
 
                         .pemesanan-table .fi-ta-row:nth-child(even),
@@ -431,9 +479,8 @@ class AdminPanelProvider extends PanelProvider
                         .wisatawan-table .fi-ta-row:nth-child(even),
                         .pengukuran-sdgs-table .fi-ta-row:nth-child(even),
                         :is(.pembayaran-table, .pembagian-pendapatan-table) .fi-ta-row:nth-child(even) {
-                            background-color: #F0F7F3 !important;
+                            background-color: #F3F8EE !important;
                         }
-
 
                         /* =====================================
                            HOVER BARIS DATA
@@ -450,9 +497,8 @@ class AdminPanelProvider extends PanelProvider
                         .wisatawan-table .fi-ta-row:hover,
                         .pengukuran-sdgs-table .fi-ta-row:hover,
                         :is(.pembayaran-table, .pembagian-pendapatan-table) .fi-ta-row:hover {
-                            background-color: #DCEFE4 !important;
+                            background-color: #E5EFD9 !important;
                         }
-
 
                         /* =====================================
                            BORDER TABEL
@@ -469,27 +515,25 @@ class AdminPanelProvider extends PanelProvider
                         .wisatawan-table .fi-ta-cell,
                         .pengukuran-sdgs-table .fi-ta-cell,
                         :is(.pembayaran-table, .pembagian-pendapatan-table) .fi-ta-cell {
-                            border-color: #DCE5DF !important;
+                            border-color: #DCE8D2 !important;
                         }
 
-
                         /* =====================================
-                           BACKGROUND BEIGE HANJELI
+                           BACKGROUND UTAMA HIJAU MUDA
                         ===================================== */
 
                         html,
                         body,
                         .fi-body,
                         .fi-layout {
-                            background-color: #F3EDE3 !important;
+                            background-color: #F5F8F1 !important;
                         }
 
                         .fi-main {
                             position: relative;
                             isolation: isolate;
-                            background-color: #F3EDE3 !important;
+                            background-color: #F5F8F1 !important;
                         }
-
 
                         /* =====================================
                            WATERMARK LOGO
@@ -499,20 +543,18 @@ class AdminPanelProvider extends PanelProvider
                             content: "";
                             position: absolute;
                             width: 500px;
-                            height: 500px;
+                            height: 550px;
                             top: 50%;
                             left: 50%;
                             transform: translate(-50%, -50%);
-                            border-radius: 50%;
-                            background-image: url("/images/logo Siaga5.png");
+                            background-image: url("/images/logoSiaga5.png");
                             background-repeat: no-repeat;
                             background-position: center;
                             background-size: cover;
-                            opacity: 0.13;
+                            opacity: 0.25;
                             z-index: 0;
                             pointer-events: none;
                         }
-
 
                         /* =====================================
                            KONTEN DI ATAS WATERMARK
@@ -522,7 +564,6 @@ class AdminPanelProvider extends PanelProvider
                             position: relative;
                             z-index: 1;
                         }
-
 
                         /* =====================================
                            KONTEN TRANSPARAN

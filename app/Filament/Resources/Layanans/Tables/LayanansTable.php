@@ -18,18 +18,16 @@ class LayanansTable
         return $table
             ->columns([
 
-                // ID LAYANAN
+
                 TextColumn::make('id_layanan')
                     ->label('ID')
                     ->rowIndex(),
 
-                // NAMA LAYANAN
                 TextColumn::make('nama_layanan')
                     ->label('Nama Layanan')
                     ->searchable()
                     ->sortable(),
 
-                // HARGA LAYANAN
                 TextColumn::make('harga')
                     ->label('Harga')
                     ->formatStateUsing(function ($state) {
@@ -47,7 +45,6 @@ class LayanansTable
                     })
                     ->sortable(),
 
-                // SATUAN HARGA
                 TextColumn::make('satuanHarga.nama_satuan')
                     ->label('Satuan Harga')
                     ->placeholder('')
@@ -56,19 +53,16 @@ class LayanansTable
                     ->searchable()
                     ->sortable(),
 
-                // KATEGORI LAYANAN
                 TextColumn::make('kategoriLayanan.nama_kategori')
                     ->label('Kategori Layanan')
                     ->searchable()
                     ->sortable()
                     ->badge(),
 
-                // PIHAK PENERIMA
                 TextColumn::make('pihakPenerima.nama_pihak')
                     ->label('Pihak Penerima')
                     ->searchable(),
 
-                // JENIS PIHAK
                 TextColumn::make('pihakPenerima.jenis_pihak')
                     ->label('Jenis Pihak')
                     ->formatStateUsing(function ($state) {
@@ -77,12 +71,10 @@ class LayanansTable
                             return '-';
                         }
 
-                        // DATA LAMA: NAMA JENIS PIHAK
                         if (! is_numeric($state)) {
                             return $state;
                         }
 
-                        // DATA BARU: ID JENIS PIHAK
                         return JenisPihak::find($state)
                             ?->nama_jenis_pihak
                             ?? '-';
@@ -92,7 +84,6 @@ class LayanansTable
 
             ])
 
-            // AKSI PER DATA
             ->recordActions([
 
                 ViewAction::make()
@@ -105,18 +96,14 @@ class LayanansTable
 
             ])
 
-            // AKSI DATA TERPILIH
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ])
 
-            // PAGINATION
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
-
-            // CLASS KHUSUS TABEL LAYANAN
             ->extraAttributes([
                 'class' => 'layanan-table',
             ]);

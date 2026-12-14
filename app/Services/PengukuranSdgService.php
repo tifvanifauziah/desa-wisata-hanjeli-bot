@@ -6,6 +6,7 @@ use App\Models\IndikatorSdg;
 use App\Models\Pemesanan;
 use App\Models\Pembayaran;
 use App\Models\PengukuranSdg;
+use App\Models\Mitra;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
@@ -61,6 +62,12 @@ class PengukuranSdgService
             str_contains($namaIndikator, 'jumlah transaksi') =>
                 $this->jumlahTransaksi($tanggalMulai, $tanggalSelesai),
 
+            str_contains($namaIndikator, 'jumlah kerja sama dengan mitra lokal') =>
+                $this->jumlahKerjaSamaMitra(
+                    $tanggalMulai,
+                    $tanggalSelesai
+                ),
+
             default => throw ValidationException::withMessages([
                 'data.id_indikator' =>
                     'Indikator "' . $indikator->nama_indikator .
@@ -81,6 +88,83 @@ class PengukuranSdgService
                 $tahun
             ),
         ];
+    }
+
+    /**
+     * Menghitung jumlah kerja sama baru berdasarkan periode_mulai.
+     *
+     * Bulanan:
+     * Menghitung mitra yang mulai bekerja sama pada bulan tersebut.
+     *
+     * Tahunan:
+     * Menghitung seluruh mitra yang mulai bekerja sama
+     * selama Januari sampai Desember.
+     */
+    private function jumlahKerjaSamaMitra(
+        Carbon $mulai,
+        Carbon $selesai
+    ): int {
+        return (int) Mitra::query()
+            ->whereBetween('periode_mulai', [
+                $mulai->toDateString(),
+                $selesai->toDateString(),
+            ])
+            ->count();
+    }
+
+    /**
+     * Membuat atau memperbarui pengukuran SDGs mitra
+     * berdasarkan tanggal mulai kerja sama.
+     *
+     * Pengukuran bulanan dan tahunan akan dibuat
+     * apabila belum tersedia.
+     */
+    public function perbaruiPengukuranMitraUntukTanggal(
+        CarbonInterface|string $tanggal
+    ): void {
+        $tanggal = Carbon::parse($tanggal);
+
+        $periode = [
+            [
+                'jenis_periode' => 'bulanan',
+                'tahun' => (int) $tanggal->year,
+                'bulan' => (int) $tanggal->month,
+            ],
+            [
+                'jenis_periode' => 'tahunan',
+                'tahun' => (int) $tanggal->year,
+                'bulan' => null,
+            ],
+        ];
+
+        foreach ($periode as $data) {
+            $hasil = $this->hitung(
+                6,
+                $data['jenis_periode'],
+                $data['tahun'],
+                $data['bulan']
+            );
+
+            $pengukuran = PengukuranSdg::query()
+                ->where('id_indikator', 6)
+                ->where('jenis_periode', $data['jenis_periode'])
+                ->where('tahun', $data['tahun'])
+                ->when(
+                    $data['bulan'] === null,
+                    fn ($query) => $query->whereNull('bulan'),
+                    fn ($query) => $query->where('bulan', $data['bulan'])
+                )
+                ->first();
+
+            if ($pengukuran) {
+                $pengukuran->update([
+                    'nilai' => $hasil['nilai'],
+                    'keterangan' => $hasil['keterangan'],
+                ]);
+            } else {
+                PengukuranSdg::create($hasil);
+            }
+        }
     }
 
     /**
@@ -184,10 +268,6 @@ class PengukuranSdgService
     /**
      * Menghitung total pendapatan dari pembayaran terverifikasi
      * berdasarkan tanggal jadwal kunjungan.
-     *
-     * Contoh:
-     * Pembayaran Desember 2026 untuk kunjungan Januari 2027
-     * akan dihitung sebagai pendapatan Januari 2027.
      */
     private function totalPendapatan($mulai, $selesai): float
     {

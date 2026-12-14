@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\Wisatawan;
 use App\Models\JadwalKunjungan;
@@ -27,6 +28,7 @@ class Pemesanan extends Model
         'total_biaya',
         'status_pemesanan',
         'status_kunjungan',
+        'sumber_pemesanan',
     ];
 
     protected $casts = [
@@ -73,9 +75,8 @@ class Pemesanan extends Model
         );
     }
 
-    // Relasi lama tetap dipertahankan
-    // untuk menjaga kompatibilitas fitur yang sudah berjalan.
-    public function pembayaran(): \Illuminate\Database\Eloquent\Relations\HasOne
+    // Relasi lama tetap dipertahankan.
+    public function pembayaran(): HasOne
     {
         return $this->hasOne(
             Pembayaran::class,
@@ -84,7 +85,7 @@ class Pemesanan extends Model
         );
     }
 
-    // Relasi baru: satu pemesanan dapat memiliki banyak transaksi.
+    // Relasi untuk mengambil banyak pembayaran.
     public function pembayarans(): HasMany
     {
         return $this->hasMany(

@@ -13,7 +13,6 @@ class EditPaketWisata extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        // Ambil layanan yang sudah terhubung dengan paket
         $details = DB::table('detail_paket_wisata')
             ->join(
                 'layanan',
@@ -31,7 +30,6 @@ class EditPaketWisata extends EditRecord
             )
             ->get();
 
-        // Kelompokkan layanan berdasarkan kategori
         $data['layanan_per_kategori'] = $details
             ->groupBy('id_kategori_layanan')
             ->map(function ($items, $kategoriId) {
@@ -53,10 +51,8 @@ class EditPaketWisata extends EditRecord
         Model $record,
         array $data
     ): Model {
-        // Ambil layanan dari Repeater
-        $kategoriLayanan = $data['layanan_per_kategori'] ?? [];
 
-        // Gabungkan seluruh layanan yang dipilih
+        $kategoriLayanan = $data['layanan_per_kategori'] ?? [];
         $selectedIds = collect($kategoriLayanan)
             ->flatMap(fn ($item) => $item['layanan_ids'] ?? [])
             ->map(fn ($id) => (int) $id)
@@ -64,7 +60,6 @@ class EditPaketWisata extends EditRecord
             ->values()
             ->all();
 
-        // Hapus field Repeater dari data utama
         unset($data['layanan_per_kategori']);
 
         return DB::transaction(function () use (
@@ -72,13 +67,9 @@ class EditPaketWisata extends EditRecord
             $data,
             $selectedIds
         ) {
-            // Update data paket
             $record->update($data);
-
-            // Hapus detail lama
             $record->detailPaketWisata()->delete();
 
-            // Simpan seluruh layanan yang dipilih
             foreach ($selectedIds as $layananId) {
                 $record->detailPaketWisata()->create([
                     'id_layanan' => $layananId,

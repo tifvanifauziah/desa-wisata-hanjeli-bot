@@ -12,11 +12,13 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
+use Filament\Support\RawJs;
 
 class PembagianPendapatanForm
 {
@@ -24,91 +26,108 @@ class PembagianPendapatanForm
     {
         return $schema->components([
 
-            Hidden::make('id_user')
-                ->default(fn () => Auth::id()),
+            Section::make('Informasi Pembagian Pendapatan')
+                ->schema([
 
-            Select::make('bulan')
-                ->label('Bulan')
-                ->options([
-                    '01' => 'Januari',
-                    '02' => 'Februari',
-                    '03' => 'Maret',
-                    '04' => 'April',
-                    '05' => 'Mei',
-                    '06' => 'Juni',
-                    '07' => 'Juli',
-                    '08' => 'Agustus',
-                    '09' => 'September',
-                    '10' => 'Oktober',
-                    '11' => 'November',
-                    '12' => 'Desember',
+                    Hidden::make('id_user')
+                        ->default(fn () => Auth::id()),
+
+                    Hidden::make('periode'),
+
+                    Grid::make(2)
+                        ->schema([
+
+                            Select::make('bulan')
+                                ->label('Bulan')
+                                ->options([
+                                    '01' => 'Januari',
+                                    '02' => 'Februari',
+                                    '03' => 'Maret',
+                                    '04' => 'April',
+                                    '05' => 'Mei',
+                                    '06' => 'Juni',
+                                    '07' => 'Juli',
+                                    '08' => 'Agustus',
+                                    '09' => 'September',
+                                    '10' => 'Oktober',
+                                    '11' => 'November',
+                                    '12' => 'Desember',
+                                ])
+                                ->native(false)
+                                ->searchable()
+                                ->live()
+                                ->required()
+                                ->afterStateUpdated(function (Set $set) {
+                                    $set('id_pembayaran', null);
+                                    $set('kelompokPemesanan', []);
+                                    $set('total_pendapatan', 0);
+                                    $set('periode', null);
+                                }),
+
+                            TextInput::make('tahun')
+                                ->label('Tahun')
+                                ->numeric()
+                                ->placeholder('Contoh: 2026')
+                                ->minValue(2000)
+                                ->maxValue(2100)
+                                ->live()
+                                ->required()
+                                ->afterStateUpdated(function (Set $set) {
+                                    $set('id_pembayaran', null);
+                                    $set('kelompokPemesanan', []);
+                                    $set('total_pendapatan', 0);
+                                    $set('periode', null);
+                                }),
+
+                            Select::make('id_pembayaran')
+                                ->label('Pilih Pembayaran')
+                                ->searchable()
+                                ->native(false)
+                                ->live()
+                                ->required()
+                                ->options(fn (Get $get) => self::getPembayaranOptions(
+                                    $get('bulan'),
+                                    $get('tahun')
+                                ))
+                                ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                    self::loadPembayaran(
+                                        $set,
+                                        $state ? [(int) $state] : [],
+                                        $get('bulan'),
+                                        $get('tahun')
+                                    );
+                                }),
+
+                            TextInput::make('total_pendapatan')
+                                ->label('Total Pendapatan')
+                                ->prefix('Rp')
+                                ->readOnly()
+                                ->formatStateUsing(fn ($state) =>
+                                    number_format(
+                                        self::parseNominal($state),
+                                        0,
+                                        ',',
+                                        '.'
+                                    )
+                                )
+                                ->dehydrated(false)
+                                ->required(),
+
+                        ])
+                        ->columnSpanFull(),
+
+                    DatePicker::make('tanggal_perhitungan')
+                        ->label('Tanggal Perhitungan')
+                        ->default(now())
+                        ->required()
+                        ->columnSpanFull(),
+
                 ])
-                ->native(false)
-                ->searchable()
-                ->live()
-                ->required()
-                ->afterStateUpdated(function (Set $set) {
-                    $set('id_pembayaran', null);
-                    $set('kelompokPemesanan', []);
-                    $set('total_pendapatan', 0);
-                    $set('periode', null);
-                }),
-
-            TextInput::make('tahun')
-                ->label('Tahun')
-                ->numeric()
-                ->placeholder('Contoh: 2026')
-                ->minValue(2000)
-                ->maxValue(2100)
-                ->live()
-                ->required()
-                ->afterStateUpdated(function (Set $set) {
-                    $set('id_pembayaran', null);
-                    $set('kelompokPemesanan', []);
-                    $set('total_pendapatan', 0);
-                    $set('periode', null);
-                }),
-
-            Hidden::make('periode'),
-
-            Select::make('id_pembayaran')
-                ->label('Pilih Pembayaran')
-                ->searchable()
-                ->native(false)
-                ->live()
-                ->required()
-                ->options(fn (Get $get) => self::getPembayaranOptions(
-                    $get('bulan'),
-                    $get('tahun')
-                ))
-                ->afterStateUpdated(function ($state, Set $set, Get $get) {
-                    self::loadPembayaran(
-                        $set,
-                        $state ? [(int) $state] : [],
-                        $get('bulan'),
-                        $get('tahun')
-                    );
-                }),
-
-            TextInput::make('total_pendapatan')
-                ->label('Total Pendapatan')
-                ->prefix('Rp')
-                ->readOnly()
-                ->formatStateUsing(fn ($state) => $state !== null
-                    ? number_format(
-                        (float) preg_replace('/[^\d]/', '', (string) $state),
-                        0,
-                        ',',
-                        '.'
-                    )
-                    : '0'
-                )
-                ->dehydrated(false)
-                ->required(),
-
-            // ==========================================
-            // RINGKASAN ALOKASI OTOMATIS
-            // ==========================================
+                ->columns(1)
+                ->columnSpanFull()
+                ->extraAttributes([
+                    'class' => 'mx-auto w-full max-w-4xl',
+                ]),
 
             Section::make('Ringkasan Alokasi Pendapatan')
                 ->description(
@@ -143,10 +162,8 @@ class PembagianPendapatanForm
                                 $get('kelompokPemesanan')
                             );
 
-                            $sisa = $pendapatan - $alokasi;
-
                             return 'Rp ' . number_format(
-                                $sisa,
+                                $pendapatan - $alokasi,
                                 0,
                                 ',',
                                 '.'
@@ -154,96 +171,167 @@ class PembagianPendapatanForm
                         }),
 
                 ])
-                ->columnSpanFull(),
+                ->columnSpanFull()
+                ->extraAttributes([
+                    'class' => 'mx-auto w-full max-w-4xl',
+                ]),
 
-            DatePicker::make('tanggal_perhitungan')
-                ->label('Tanggal Perhitungan')
-                ->default(now())
-                ->required(),
-
-            // ==========================================
-            // INFORMASI PEMESANAN
-            // ==========================================
-
-            Repeater::make('kelompokPemesanan')
-                ->label('Informasi Pemesanan')
+            Section::make('Informasi Pemesanan')
                 ->schema([
 
-                    Hidden::make('id_pemesanan')
-                        ->required(),
-
-                    Section::make('Informasi Pemesanan')
-                        ->columns(2)
+                    Repeater::make('kelompokPemesanan')
+                        ->label('Daftar Pemesanan')
                         ->schema([
 
-                            TextInput::make('nomor_pemesanan')
-                                ->label('ID Pemesanan')
-                                ->readOnly()
-                                ->dehydrated(false),
-
-                            TextInput::make('nama_wisatawan')
-                                ->label('Nama Wisatawan')
-                                ->readOnly()
-                                ->dehydrated(false),
-
-                            TextInput::make('nama_rombongan')
-                                ->label('Nama Rombongan')
-                                ->readOnly()
-                                ->dehydrated(false),
-
-                            TextInput::make('tanggal_kunjungan')
-                                ->label('Tanggal Kunjungan')
-                                ->readOnly()
-                                ->dehydrated(false),
-
-                            TextInput::make('nama_paket')
-                                ->label('Paket Wisata')
-                                ->readOnly()
-                                ->dehydrated(false),
-
-                            TextInput::make('total')
-                                ->label('Total')
-                                ->prefix('Rp')
-                                ->readOnly()
-                                ->dehydrated(false),
-
-                        ]),
-
-                    // ======================================
-                    // RINCIAN LAYANAN
-                    // ======================================
-
-                    Repeater::make('layanan')
-                        ->label('Rincian Layanan')
-                        ->schema([
-
-                            Hidden::make('id_layanan')
+                            Hidden::make('id_pemesanan')
                                 ->required(),
 
-                            Hidden::make('id_pihak_penerima')
-                                ->required(),
+                            Section::make('Informasi Pemesanan')
+                                ->columns(2)
+                                ->schema([
 
-                            TextInput::make('nama_layanan')
-                                ->label('Layanan')
-                                ->readOnly()
-                                ->dehydrated(false),
+                                    TextInput::make('nomor_pemesanan')
+                                        ->label('ID Pemesanan')
+                                        ->readOnly()
+                                        ->dehydrated(false),
 
-                            TextInput::make('nama_pihak_penerima')
-                                ->label('Pihak Penerima')
-                                ->readOnly()
-                                ->dehydrated(false),
+                                    TextInput::make('nama_wisatawan')
+                                        ->label('Nama Wisatawan')
+                                        ->readOnly()
+                                        ->dehydrated(false),
 
-                            TextInput::make('nominal_bagian')
-                                ->label('Nominal Pembagian')
-                                ->prefix('Rp')
-                                ->numeric()
-                                ->step(1)
-                                ->minValue(1)
-                                ->live(debounce: 500)
-                                ->required(),
+                                    TextInput::make('nama_rombongan')
+                                        ->label('Nama Rombongan')
+                                        ->readOnly()
+                                        ->dehydrated(false),
+
+                                    TextInput::make('tanggal_kunjungan')
+                                        ->label('Tanggal Kunjungan')
+                                        ->readOnly()
+                                        ->dehydrated(false),
+
+                                    TextInput::make('nama_paket')
+                                        ->label('Paket Wisata')
+                                        ->readOnly()
+                                        ->dehydrated(false),
+
+                                    TextInput::make('total')
+                                        ->label('Total')
+                                        ->prefix('Rp')
+                                        ->readOnly()
+                                        ->dehydrated(false),
+
+                                ]),
+
+                            Section::make('Pembagian Pendapatan Paket')
+                                ->description(
+                                    'Atur pembagian pendapatan dari layanan yang termasuk dalam paket wisata.'
+                                )
+                                ->schema([
+
+                                    Repeater::make('layanan')
+                                        ->label('Rincian Layanan Paket')
+                                        ->schema([
+
+                                            Hidden::make('id_layanan')
+                                                ->required(),
+
+                                            Hidden::make('id_pihak_penerima')
+                                                ->required(),
+
+                                            TextInput::make('nama_layanan')
+                                                ->label('Nama Layanan')
+                                                ->readOnly()
+                                                ->dehydrated(false),
+
+                                            TextInput::make('nama_pihak_penerima')
+                                                ->label('Pihak Penerima')
+                                                ->readOnly()
+                                                ->dehydrated(false),
+
+                                            TextInput::make('nominal_bagian')
+                                                ->label('Nominal Pembagian')
+                                                ->prefix('Rp')
+                                                ->mask(RawJs::make(<<<'JS'
+                                                    $money($input, ',', '.', 0)
+                                                JS))
+                                                ->dehydrateStateUsing(fn ($state) => preg_replace('/\D/', '', (string) $state))
+                                                ->extraInputAttributes(['inputmode' => 'numeric'])
+                                                ->live(debounce: 500)
+                                                ->required()
+
+                                        ])
+                                        ->columns(3)
+                                        ->defaultItems(0)
+                                        ->addable(false)
+                                        ->deletable(false)
+                                        ->reorderable(false)
+                                        ->columnSpanFull(),
+
+                                ])
+                                ->columnSpanFull(),
+
+                            Section::make('Pembagian Pendapatan Layanan Tambahan')
+                                ->description(
+                                    'Atur pembagian pendapatan dari layanan tambahan pada pemesanan.'
+                                )
+                                ->visible(fn (Get $get) =>
+                                    ! empty($get('layananTambahan'))
+                                )
+                                ->schema([
+
+                                    Repeater::make('layananTambahan')
+                                        ->label('Rincian Layanan Tambahan')
+                                        ->schema([
+
+                                            Hidden::make('id_layanan_tambahan')
+                                                ->required(),
+
+                                            Hidden::make('id_layanan')
+                                                ->required(),
+
+                                            Hidden::make('id_pihak_penerima')
+                                                ->required(),
+
+                                            TextInput::make('nama_layanan')
+                                                ->label('Nama Layanan')
+                                                ->readOnly()
+                                                ->dehydrated(false),
+
+                                            TextInput::make('nama_pihak_penerima')
+                                                ->label('Pihak Penerima')
+                                                ->readOnly()
+                                                ->dehydrated(false),
+
+                                            TextInput::make('jumlah')
+                                                ->label('Jumlah')
+                                                ->numeric()
+                                                ->readOnly()
+                                                ->dehydrated(false),
+
+                                            TextInput::make('nominal_bagian')
+                                                ->label('Nominal Pembagian')
+                                                ->prefix('Rp')
+                                                ->mask(RawJs::make(<<<'JS'
+                                                    $money($input, ',', '.', 0)
+                                                JS))
+                                                ->dehydrateStateUsing(fn ($state) => preg_replace('/\D/', '', (string) $state))
+                                                ->extraInputAttributes(['inputmode' => 'numeric'])
+                                                ->live(debounce: 500)
+                                                ->required(),
+
+                                        ])
+                                        ->columns(4)
+                                        ->defaultItems(0)
+                                        ->addable(false)
+                                        ->deletable(false)
+                                        ->reorderable(false)
+                                        ->columnSpanFull(),
+
+                                ])
+                                ->columnSpanFull(),
 
                         ])
-                        ->columns(3)
                         ->defaultItems(0)
                         ->addable(false)
                         ->deletable(false)
@@ -251,19 +339,15 @@ class PembagianPendapatanForm
                         ->columnSpanFull(),
 
                 ])
-                ->defaultItems(0)
-                ->addable(false)
-                ->deletable(false)
-                ->reorderable(false)
-                ->columnSpanFull(),
-
-            // ==========================================
-            // REKAPITULASI PIHAK PENERIMA
-            // ==========================================
+                ->columns(1)
+                ->columnSpanFull()
+                ->extraAttributes([
+                    'class' => 'mx-auto w-full max-w-4xl',
+                ]),
 
             Section::make('Rekapitulasi Pihak Penerima')
                 ->description(
-                    'Total nominal yang diterima setiap pihak berdasarkan seluruh rincian layanan.'
+                    'Total nominal setiap pihak penerima dijumlahkan dari layanan paket dan layanan tambahan.'
                 )
                 ->schema([
 
@@ -272,11 +356,16 @@ class PembagianPendapatanForm
                         ->content(function (Get $get): HtmlString {
 
                             $kelompok = $get('kelompokPemesanan') ?? [];
-
                             $rekap = [];
 
                             foreach ($kelompok as $pemesanan) {
-                                foreach (($pemesanan['layanan'] ?? []) as $layanan) {
+
+                                $semuaLayanan = array_merge(
+                                    $pemesanan['layanan'] ?? [],
+                                    $pemesanan['layananTambahan'] ?? []
+                                );
+
+                                foreach ($semuaLayanan as $layanan) {
 
                                     $idPihak = $layanan['id_pihak_penerima'] ?? null;
                                     $namaPihak = $layanan['nama_pihak_penerima'] ?? '-';
@@ -322,22 +411,13 @@ class PembagianPendapatanForm
                                                 background-color: #f3f4f6;
                                                 border-bottom: 1px solid #d1d5db;
                                             ">
-                                                <th style="
-                                                    padding: 12px;
-                                                    text-align: left;
-                                                ">
+                                                <th style="padding: 12px; text-align: left;">
                                                     No.
                                                 </th>
-                                                <th style="
-                                                    padding: 12px;
-                                                    text-align: left;
-                                                ">
+                                                <th style="padding: 12px; text-align: left;">
                                                     Pihak Penerima
                                                 </th>
-                                                <th style="
-                                                    padding: 12px;
-                                                    text-align: right;
-                                                ">
+                                                <th style="padding: 12px; text-align: right;">
                                                     Total Diterima
                                                 </th>
                                             </tr>
@@ -352,9 +432,7 @@ class PembagianPendapatanForm
                                 $totalKeseluruhan += $data['total'];
 
                                 $html .= '
-                                    <tr style="
-                                        border-bottom: 1px solid #e5e7eb;
-                                    ">
+                                    <tr style="border-bottom: 1px solid #e5e7eb;">
                                         <td style="padding: 12px;">
                                             ' . $no++ . '
                                         </td>
@@ -385,9 +463,7 @@ class PembagianPendapatanForm
                                                 font-weight: bold;
                                                 border-top: 2px solid #176B50;
                                             ">
-                                                <td colspan="2" style="
-                                                    padding: 12px;
-                                                ">
+                                                <td colspan="2" style="padding: 12px;">
                                                     Total Pembagian
                                                 </td>
                                                 <td style="
@@ -412,50 +488,43 @@ class PembagianPendapatanForm
                         }),
 
                 ])
-                ->columnSpanFull(),
+                ->columnSpanFull()
+                ->extraAttributes([
+                    'class' => 'mx-auto w-full max-w-4xl',
+                ]),
 
         ]);
     }
-
-    /**
-     * Mengubah nilai nominal menjadi angka.
-     */
     private static function parseNominal($value): float
     {
         if ($value === null || $value === '') {
             return 0;
         }
 
-        if (is_numeric($value)) {
-            return (float) $value;
-        }
+        $angka = preg_replace('/\D/', '', (string) $value);
 
-        return (float) preg_replace('/[^\d]/', '', (string) $value);
+        return $angka === '' ? 0 : (float) $angka;
     }
 
-    /**
-     * Menghitung seluruh nominal alokasi layanan.
-     */
     private static function hitungTotalAlokasi($kelompok): float
     {
         $total = 0;
 
         foreach (($kelompok ?? []) as $pemesanan) {
-            foreach (($pemesanan['layanan'] ?? []) as $layanan) {
-                $total += self::parseNominal(
-                    $layanan['nominal_bagian'] ?? 0
-                );
+
+            foreach (['layanan', 'layananTambahan'] as $jenis) {
+
+                foreach (($pemesanan[$jenis] ?? []) as $layanan) {
+                    $total += self::parseNominal(
+                        $layanan['nominal_bagian'] ?? 0
+                    );
+                }
             }
         }
 
         return $total;
     }
 
-    /**
-     * Mengambil pembayaran yang terverifikasi,
-     * sesuai bulan dan tahun kunjungan,
-     * serta belum pernah dibagikan.
-     */
     private static function getPembayaranOptions($bulan, $tahun): array
     {
         if (! $bulan || ! $tahun) {
@@ -467,22 +536,26 @@ class PembagianPendapatanForm
             ->select('id_pemesanan');
 
         return Pembayaran::query()
+            ->whereIn(
+                'id_pembayaran',
+                Pembayaran::query()
+                    ->selectRaw('MAX(id_pembayaran)')
+                    ->groupBy('id_pemesanan')
+            )
             ->where('status_pembayaran', 'Terverifikasi')
             ->whereNotIn('id_pemesanan', $sudahDibagikan)
             ->whereHas('pemesanan.jadwalKunjungan', function ($query) use ($bulan, $tahun) {
                 $query->whereYear('tanggal', $tahun)
                     ->whereMonth('tanggal', $bulan);
             })
-            ->orderBy('id_pembayaran')
-            ->pluck('id_pembayaran', 'id_pembayaran')
-            ->map(fn ($id) => (string) $id)
+            ->get()
+            ->mapWithKeys(fn ($pembayaran) => [
+                $pembayaran->id_pembayaran =>
+                    (string) $pembayaran->id_pemesanan,
+            ])
             ->all();
     }
 
-    /**
-     * Memuat data pemesanan dan layanan
-     * berdasarkan satu ID pembayaran.
-     */
     private static function loadPembayaran(
         Set $set,
         array $ids,
@@ -497,9 +570,7 @@ class PembagianPendapatanForm
             return;
         }
 
-        // Hanya satu pembayaran.
         $idPembayaran = (int) $ids[0];
-
         $periode = $tahun . '-' . $bulan;
 
         $sudahDibagikan = DetailPembagianPendapatan::query()
@@ -508,6 +579,12 @@ class PembagianPendapatanForm
 
         $pembayaran = Pembayaran::query()
             ->where('id_pembayaran', $idPembayaran)
+            ->whereIn(
+                'id_pembayaran',
+                Pembayaran::query()
+                    ->selectRaw('MAX(id_pembayaran)')
+                    ->groupBy('id_pemesanan')
+            )
             ->where('status_pembayaran', 'Terverifikasi')
             ->whereNotIn('id_pemesanan', $sudahDibagikan)
             ->whereHas('pemesanan.jadwalKunjungan', function ($query) use ($bulan, $tahun) {
@@ -517,7 +594,9 @@ class PembagianPendapatanForm
             ->with([
                 'pemesanan.wisatawan',
                 'pemesanan.jadwalKunjungan',
+                'pemesanan.pembayarans',
                 'pemesanan.paketWisata.detailPaketWisata.layanan.pihakPenerima',
+                'pemesanan.layananTambahan.layanan.pihakPenerima',
             ])
             ->first();
 
@@ -565,13 +644,14 @@ class PembagianPendapatanForm
         $layananRows = [];
 
         foreach ($details as $detail) {
+
             $layanan = $detail->layanan;
 
             if (! $layanan || ! $layanan->pihakPenerima) {
                 Notification::make()
                     ->warning()
                     ->title('Data layanan belum lengkap')
-                    ->body('Pastikan setiap layanan sudah memiliki pihak penerima.')
+                    ->body('Pastikan setiap layanan memiliki satu pihak penerima.')
                     ->persistent()
                     ->send();
 
@@ -591,28 +671,77 @@ class PembagianPendapatanForm
             ];
         }
 
+        $layananTambahanRows = [];
+
+        foreach ($pemesanan->layananTambahan as $tambahan) {
+
+            $layanan = $tambahan->layanan;
+
+            if (! $layanan) {
+                continue;
+            }
+
+            $pihak = $layanan->pihakPenerima;
+
+            if (! $pihak) {
+                Notification::make()
+                    ->warning()
+                    ->title('Pihak penerima belum tersedia')
+                    ->body('Pastikan layanan tambahan memiliki pihak penerima.')
+                    ->persistent()
+                    ->send();
+
+                $set('id_pembayaran', null);
+
+                return;
+            }
+
+            $layananTambahanRows[] = [
+                'id_layanan_tambahan' => $tambahan->id_layanan_tambahan,
+                'id_layanan' => $layanan->id_layanan,
+                'id_pihak_penerima' => $pihak->id_pihak_penerima,
+                'nama_layanan' => $layanan->nama_layanan,
+                'nama_pihak_penerima' => $pihak->nama_pihak,
+                'jumlah' => $tambahan->jumlah,
+                'nominal_bagian' => null,
+            ];
+        }
+
+        $totalDibayar = (float) $pemesanan->pembayarans
+            ->where('status_pembayaran', 'Terverifikasi')
+            ->sum('nominal');
+
         $kelompok = [[
+
             'id_pemesanan' => $pemesanan->id_pemesanan,
+
             'nomor_pemesanan' => $pemesanan->id_pemesanan,
+
             'nama_wisatawan' => $pemesanan->wisatawan?->nama ?? '-',
+
             'nama_rombongan' => $pemesanan->nama_rombongan ?? '-',
+
             'tanggal_kunjungan' => $pemesanan->jadwalKunjungan?->tanggal?->format('d-m-Y') ?? '-',
+
             'nama_paket' => $paket->nama_paket ?? '-',
 
             'total' => number_format(
-                (float) $pembayaran->nominal,
+                $totalDibayar,
                 0,
                 ',',
                 '.'
             ),
 
             'layanan' => $layananRows,
+
+            'layananTambahan' => $layananTambahanRows,
+
         ]];
 
         $set('periode', $periode);
 
         $set('total_pendapatan', number_format(
-            (float) $pembayaran->nominal,
+            $totalDibayar,
             0,
             ',',
             '.'

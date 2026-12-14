@@ -20,46 +20,36 @@ use Illuminate\Support\Facades\Auth;
 class IndikatorSdgResource extends Resource
 {
     protected static ?string $model = IndikatorSdg::class;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
-
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data SDGs';
     protected static ?string $navigationLabel = 'Indikator SDGs';
-
     protected static ?int $navigationSort = 5;
 
-    // Hanya Admin yang boleh melihat daftar indikator
     public static function canViewAny(): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Sembunyikan menu dari Petugas Keuangan
     public static function shouldRegisterNavigation(): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Hanya Admin yang boleh menambahkan indikator
     public static function canCreate(): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Hanya Admin yang boleh melihat detail indikator
     public static function canView(Model $record): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Hanya Admin yang boleh mengedit indikator
     public static function canEdit(Model $record): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Hanya Admin yang boleh menghapus indikator
     public static function canDelete(Model $record): bool
     {
         return Auth::user()?->isAdmin() ?? false;

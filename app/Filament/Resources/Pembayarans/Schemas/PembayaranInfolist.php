@@ -285,18 +285,6 @@ class PembayaranInfolist
                                 ->label('ID Pemesanan')
                                 ->extraEntryWrapperAttributes($whiteBox),
 
-                            TextEntry::make('id_user')
-                                ->label('ID Admin')
-                                ->placeholder('-')
-                                ->extraEntryWrapperAttributes($whiteBox),
-
-                            TextEntry::make('jenis_pembayaran')
-                                ->label('Jenis Pembayaran')
-                                ->formatStateUsing(fn () => 'Pembayaran')
-                                ->badge()
-                                ->color('gray')
-                                ->extraEntryWrapperAttributes($whiteBox),
-
                             TextEntry::make('tanggal_bayar')
                                 ->label('Tanggal Pembayaran')
                                 ->dateTime('d M Y H:i')

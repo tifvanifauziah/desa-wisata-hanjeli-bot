@@ -19,7 +19,6 @@ class Pembayaran extends Model
         'bukti_pembayaran',
         'metode_pembayaran',
         'nominal',
-        'jenis_pembayaran',
         'alasan_penolakan',
         'keterangan_penolakan',
     ];

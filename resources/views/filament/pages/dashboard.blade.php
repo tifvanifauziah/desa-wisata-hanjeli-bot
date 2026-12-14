@@ -2,19 +2,15 @@
 <x-filament-panels::page>
     <style>
         :root {
-            --dash-green: #176B50;
-            --dash-green-dark: #103D2D;
-            --dash-green-deep: #0C3024;
-            --dash-green-light: #EAF3ED;
-            --dash-gold: #C5A66A;
-            --dash-gold-light: #E5D2A4;
-            --dash-ivory: #F4F1E8;
-            --dash-border: #E8E6DD;
+            --dash-green: #6F9F45;
+            --dash-green-dark: #176F89;
+            --dash-green-deep: #176F89;
+            --dash-green-light: #EAF5F0;
+            --dash-gold: #72A04F;
+            --dash-gold-light: #DCEBD1;
+            --dash-ivory: #F4F8F8;
+            --dash-border: #D8E7EB;
         }
-
-        /* =====================================================
-           DASHBOARD LAYOUT
-        ===================================================== */
 
         .fi-page {
             gap: 16px !important;
@@ -28,10 +24,6 @@
             row-gap: 18px !important;
         }
 
-        /* =====================================================
-           WELCOME BANNER
-        ===================================================== */
-
         .dashboard-welcome {
             position: relative;
             isolation: isolate;
@@ -40,39 +32,22 @@
             padding: 38px 42px;
             border-radius: 22px;
             background:
-                radial-gradient(
-                    circle at 85% 25%,
-                    rgba(197, 166, 106, .20),
-                    transparent 25%
-                ),
-                radial-gradient(
-                    circle at 15% 110%,
-                    rgba(48, 132, 91, .35),
-                    transparent 35%
-                ),
-                linear-gradient(
-                    115deg,
-                    #0C3024 0%,
-                    #144832 55%,
-                    #245B3D 100%
-                );
-            border: 1px solid rgba(197, 166, 106, .38);
+                radial-gradient(circle at 85% 25%, rgba(111, 159, 69, .22), transparent 25%),
+                radial-gradient(circle at 15% 110%, rgba(114, 160, 79, .38), transparent 35%),
+                linear-gradient(115deg, #397C43 0%, #168DA0 38%, #2876A7 68%, #67358D 100%);
+            border: 1px solid rgba(111, 159, 69, .35);
             box-shadow:
-                0 12px 35px rgba(16, 61, 45, .15),
+                0 12px 35px rgba(18, 94, 115, .16),
                 inset 0 1px 0 rgba(255,255,255,.08);
-            transition:
-                transform .3s ease,
-                box-shadow .3s ease;
+            transition: transform .3s ease, box-shadow .3s ease;
         }
 
         .dashboard-welcome:hover {
             transform: translateY(-2px);
             box-shadow:
-                0 18px 40px rgba(16, 61, 45, .20),
+                0 18px 40px rgba(18, 94, 115, .22),
                 inset 0 1px 0 rgba(255,255,255,.08);
         }
-
-        /* Ornamen lingkaran */
 
         .dashboard-welcome::before {
             content: "";
@@ -82,12 +57,12 @@
             height: 270px;
             right: -80px;
             top: -125px;
-            border: 1px solid rgba(229, 210, 164, .25);
+            border: 1px solid rgba(220, 235, 209, .28);
             border-radius: 50%;
             box-shadow:
-                0 0 0 20px rgba(229, 210, 164, .035),
-                0 0 0 42px rgba(229, 210, 164, .025),
-                0 0 0 68px rgba(229, 210, 164, .018);
+                0 0 0 20px rgba(220, 235, 209, .04),
+                0 0 0 42px rgba(220, 235, 209, .03),
+                0 0 0 68px rgba(220, 235, 209, .02);
         }
 
         .dashboard-welcome::after {
@@ -98,7 +73,7 @@
             height: 180px;
             right: 230px;
             bottom: -135px;
-            border: 1px solid rgba(229, 210, 164, .17);
+            border: 1px solid rgba(111, 159, 69, .18);
             border-radius: 50%;
         }
 
@@ -140,11 +115,7 @@
             width: 58px;
             height: 3px;
             border-radius: 10px;
-            background: linear-gradient(
-                90deg,
-                var(--dash-gold),
-                #F5E7BD
-            );
+            background: linear-gradient(90deg, #72A04F, #1A88A4, #67358D);
             margin-bottom: 15px;
         }
 
@@ -165,7 +136,7 @@
             border: 1px solid rgba(229, 210, 164, .30);
             border-radius: 30px;
             background: rgba(255,255,255,.07);
-            color: #E8D9B5;
+            color: #EAF5F0;
             font-size: 10px;
             font-weight: 700;
             letter-spacing: .5px;
@@ -175,13 +146,9 @@
             width: 6px;
             height: 6px;
             border-radius: 50%;
-            background: #D5BB7E;
-            box-shadow: 0 0 8px rgba(213,187,126,.8);
+            background: #72A04F;
+            box-shadow: 0 0 8px rgba(111,159,69,.85);
         }
-
-        /* =====================================================
-           LOGO
-        ===================================================== */
 
         .dashboard-logo {
             position: absolute;
@@ -197,7 +164,7 @@
             padding: 8px;
             border-radius: 50%;
             background: rgba(255,255,255,.045);
-            border: 1px solid rgba(229,210,164,.22);
+            border: 1px solid rgba(245,217,107,.25);
             box-shadow:
                 0 0 0 12px rgba(255,255,255,.018),
                 0 10px 30px rgba(0,0,0,.10);
@@ -215,9 +182,73 @@
             box-shadow: none !important;
         }
 
-        /* =====================================================
-           FILTER TAHUN
-        ===================================================== */
+        /* NOTIFIKASI PEMBAYARAN LAMA */
+
+        .dashboard-payment-alert {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 18px 22px;
+            border: 1px solid #B0D9E4;
+            border-left: 5px solid #1A88A4;
+            border-radius: 15px;
+            background: #EAF5F8;
+            box-shadow: 0 5px 18px rgba(26, 136, 164, .07);
+        }
+
+        .dashboard-payment-alert-content {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .dashboard-payment-alert-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #D4EAF0;
+            color: #125E73;
+            font-size: 22px;
+        }
+
+        .dashboard-payment-alert-title {
+            color: #125E73;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .dashboard-payment-alert-description {
+            margin-top: 4px;
+            color: #426C75;
+            font-size: 12px;
+        }
+
+        .dashboard-payment-alert-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            padding: 10px 16px;
+            border-radius: 9px;
+            background: #1A88A4;
+            color: #FFFFFF !important;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none !important;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .dashboard-payment-alert-button:hover {
+            background: #125E73;
+            transform: translateY(-1px);
+        }
+
+        /* FILTER TAHUN */
 
         .dashboard-filter {
             position: relative;
@@ -252,17 +283,13 @@
             height: 45px;
             flex-shrink: 0;
             border-radius: 13px;
-            background: linear-gradient(
-                145deg,
-                #EDF5EF,
-                #E2EEE5
-            );
+            background: linear-gradient(145deg, #EAF5F8, #E3F2E4);
             color: var(--dash-green);
             font-size: 22px;
         }
 
         .dashboard-filter-title {
-            color: #24392D;
+            color: #174A38;
             font-size: 14px;
             font-weight: 800;
         }
@@ -280,7 +307,7 @@
         .dashboard-year-input {
             width: 150px;
             padding: 10px 14px;
-            border: 1px solid #DDE4DC;
+            border: 1px solid #D8E7EB;
             border-radius: 10px;
             background: #FAFCFA;
             color: var(--dash-green-dark);
@@ -294,13 +321,13 @@
         }
 
         .dashboard-year-input:hover {
-            border-color: #A8C5B0;
+            border-color: #85C2D3;
         }
 
         .dashboard-year-input:focus {
             border-color: var(--dash-green);
             background: #FFFFFF;
-            box-shadow: 0 0 0 4px rgba(23,107,80,.10);
+            box-shadow: 0 0 0 4px rgba(26,136,164,.12);
         }
 
         .dashboard-year-input:disabled {
@@ -320,9 +347,7 @@
             font-weight: 800;
         }
 
-        /* =====================================================
-           STATISTIK
-        ===================================================== */
+        /* STATISTIK */
 
         .fi-wi-stats-overview-stat {
             position: relative;
@@ -341,9 +366,7 @@
             box-shadow: 0 13px 28px rgba(23,61,43,.11) !important;
         }
 
-        /* =====================================================
-           KARTU GRAFIK
-        ===================================================== */
+        /* KARTU GRAFIK */
 
         .fi-wi-chart {
             overflow: hidden;
@@ -365,9 +388,7 @@
             border-bottom: 1px solid #EEF0EB;
         }
 
-        /* =====================================================
-           WIDGET LAINNYA
-        ===================================================== */
+        /* WIDGET LAINNYA */
 
         .fi-wi {
             animation: dashboardFadeIn .55s ease both;
@@ -397,9 +418,52 @@
             }
         }
 
-        /* =====================================================
-           DARK MODE
-        ===================================================== */
+        /* INFORMASI NOTIFIKASI DI ATAS RINGKASAN DASHBOARD */
+
+        .dashboard-filter-notification {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 220px;
+            padding: 10px 14px;
+            border: 1px solid #D8E7EB;
+            border-radius: 11px;
+            background: #F4F8F8;
+        }
+
+        .dashboard-filter-notification-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #E3F2E4;
+            color: var(--dash-green);
+            font-size: 18px;
+        }
+
+        .dashboard-filter-notification-title {
+            color: #174A38;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .dashboard-filter-notification-description {
+            margin-top: 3px;
+            color: #929B94;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .dashboard-filter-notification-description strong {
+            color: var(--dash-green-dark);
+            font-weight: 800;
+        }
+
+        /* DARK MODE */
 
         .dark .dashboard-filter {
             background: #181F1B;
@@ -438,6 +502,23 @@
             color: #9AC8A8;
         }
 
+        .dark .dashboard-filter-notification {
+            background: #202A23;
+            border-color: #45564A;
+        }
+
+        .dark .dashboard-filter-notification-title {
+            color: #F3F4F6;
+        }
+
+        .dark .dashboard-filter-notification-description {
+            color: #A0AAA2;
+        }
+
+        .dark .dashboard-filter-notification-description strong {
+            color: #9AC8A8;
+        }
+
         .dark .fi-wi-stats-overview-stat,
         .dark .fi-wi-chart {
             background: #181F1B !important;
@@ -448,9 +529,7 @@
             border-color: #34443A;
         }
 
-        /* =====================================================
-           RESPONSIVE
-        ===================================================== */
+        /* RESPONSIVE */
 
         @media (max-width: 768px) {
             .dashboard-welcome {
@@ -480,6 +559,11 @@
 
             .dashboard-filter {
                 padding: 16px;
+            }
+
+            .dashboard-filter-notification {
+                flex-basis: 100%;
+                width: 100%;
             }
         }
 
@@ -532,6 +616,15 @@
             .dashboard-active-year {
                 text-align: left;
             }
+
+            .dashboard-payment-alert {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .dashboard-payment-alert-button {
+                width: 100%;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -545,9 +638,7 @@
         }
     </style>
 
-    {{-- =====================================================
-         WELCOME BANNER
-    ====================================================== --}}
+    {{-- WELCOME BANNER --}}
 
     <div class="dashboard-welcome">
 
@@ -586,10 +677,40 @@
 
     </div>
 
+    {{-- JUMLAH NOTIFIKASI PEMBAYARAN --}}
 
-    {{-- =====================================================
-         FILTER TAHUN DASHBOARD
-    ====================================================== --}}
+    @php
+        $jumlahPembayaranMenunggu = auth()->user()?->isAdmin()
+            ? \App\Models\Pembayaran::query()
+                ->where('status_pembayaran', 'Menunggu Verifikasi')
+                ->count()
+            : 0;
+    @endphp
+
+    <div class="dashboard-filter-notification">
+
+        <div class="dashboard-filter-notification-icon">
+            🔔
+        </div>
+
+        <div>
+            <div class="dashboard-filter-notification-title">
+                Informasi Notifikasi
+            </div>
+
+            <div class="dashboard-filter-notification-description">
+                @if ($jumlahPembayaranMenunggu > 0)
+                    Terdapat <strong>{{ $jumlahPembayaranMenunggu }}</strong>
+                    pembayaran yang belum diverifikasi.
+                @else
+                    Tidak ada pembayaran yang menunggu verifikasi.
+                @endif
+            </div>
+        </div>
+
+    </div>
+
+    {{-- FILTER TAHUN DASHBOARD --}}
 
     <div class="dashboard-filter">
 

@@ -5,7 +5,6 @@ namespace App\Filament\Resources\PembagianPendapatans\Pages;
 use App\Filament\Resources\PembagianPendapatans\PembagianPendapatanResource;
 use App\Models\DetailPembagianPendapatan;
 use App\Models\DetailPaketWisata;
-use App\Models\Layanan;
 use App\Models\Pembayaran;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -16,248 +15,221 @@ class CreatePembagianPendapatan extends CreateRecord
 {
     protected static string $resource = PembagianPendapatanResource::class;
 
-    /**
-     * Menyimpan sementara rincian kelompok pemesanan
-     * sebelum data laporan dibuat.
-     */
-    protected array $kelompokUntukDisimpan = [];
+    protected array $rincianUntukDisimpan = [];
 
-    /**
-     * Validasi dan persiapan data sebelum laporan dibuat.
-     */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $bulan = $data['bulan'] ?? null;
         $tahun = $data['tahun'] ?? null;
-
         $idPembayaran = $data['id_pembayaran'] ?? null;
         $kelompok = $data['kelompokPemesanan'] ?? [];
 
-        // Validasi periode.
         if (! $bulan || ! $tahun) {
             throw ValidationException::withMessages([
                 'data.bulan' => 'Bulan dan tahun wajib dipilih.',
             ]);
         }
 
-        // Validasi pembayaran dan rincian.
         if (! $idPembayaran || empty($kelompok)) {
             throw ValidationException::withMessages([
-                'data.id_pembayaran' =>
-                    'Pilih satu pembayaran dan isi rincian pembagian terlebih dahulu.',
+                'data.id_pembayaran' => 'Pilih satu pembayaran dan isi rincian pembagian terlebih dahulu.',
+            ]);
+        }
+
+        if (count($kelompok) !== 1) {
+            throw ValidationException::withMessages([
+                'data.kelompokPemesanan' => 'Satu laporan hanya boleh memiliki satu pemesanan.',
             ]);
         }
 
         $periode = $tahun . '-' . $bulan;
-
-        // Ambil pembayaran yang dipilih.
         $pembayaran = Pembayaran::query()
             ->where('id_pembayaran', $idPembayaran)
+            ->whereIn(
+                'id_pembayaran',
+                Pembayaran::query()
+                    ->selectRaw('MAX(id_pembayaran)')
+                    ->groupBy('id_pemesanan')
+            )
             ->where('status_pembayaran', 'Terverifikasi')
             ->whereHas('pemesanan.jadwalKunjungan', function ($query) use ($bulan, $tahun) {
                 $query->whereYear('tanggal', $tahun)
                     ->whereMonth('tanggal', $bulan);
             })
-            ->with('pemesanan')
+            ->with([
+                'pemesanan',
+                'pemesanan.pembayarans',
+                'pemesanan.layananTambahan.layanan.pihakPenerima',
+            ])
             ->first();
 
-        if (! $pembayaran) {
+        if (! $pembayaran || ! $pembayaran->pemesanan) {
             throw ValidationException::withMessages([
-                'data.id_pembayaran' =>
-                    'Pembayaran tidak valid, belum terverifikasi, atau tidak sesuai periode.',
+                'data.id_pembayaran' => 'Pembayaran tidak valid, belum terverifikasi, atau tidak sesuai periode.',
             ]);
         }
 
-        // Pastikan pembayaran belum pernah dibagikan.
+        $pemesanan = $pembayaran->pemesanan;
+        $idPemesanan = (int) $pemesanan->id_pemesanan;
         $sudahDibagikan = DetailPembagianPendapatan::query()
-            ->where('id_pemesanan', $pembayaran->id_pemesanan)
+            ->where('id_pemesanan', $idPemesanan)
             ->exists();
 
         if ($sudahDibagikan) {
             throw ValidationException::withMessages([
-                'data.id_pembayaran' =>
-                    'Pembayaran ini sudah pernah digunakan dalam pembagian pendapatan.',
+                'data.id_pembayaran' => 'Pemesanan ini sudah pernah digunakan dalam pembagian pendapatan.',
             ]);
         }
 
-        $idPemesananDiproses = [];
+        $group = array_values($kelompok)[0];
 
-        // Total pembayaran dalam satuan sen.
-        $totalPembayaran = (int) round(
-            (float) $pembayaran->nominal * 100
-        );
+        if ((string) ($group['id_pemesanan'] ?? '') !== (string) $idPemesanan) {
+            throw ValidationException::withMessages([
+                'data.kelompokPemesanan' => 'Data pemesanan tidak sesuai dengan pembayaran yang dipilih.',
+            ]);
+        }
 
-        foreach ($kelompok as $group) {
-            $idPemesanan = $group['id_pemesanan'] ?? null;
+        $layananPaket = DetailPaketWisata::query()
+            ->where('id_paket_wisata', $pemesanan->id_paket)
+            ->with('layanan.pihakPenerima')
+            ->get();
 
-            if (! $idPemesanan) {
-                throw ValidationException::withMessages([
-                    'data.kelompokPemesanan' =>
-                        'ID pemesanan tidak ditemukan.',
-                ]);
-            }
+        if ($layananPaket->isEmpty()) {
+            throw ValidationException::withMessages([
+                'data.kelompokPemesanan' => 'Paket wisata ini belum memiliki layanan.',
+            ]);
+        }
 
-            // Pastikan pemesanan milik pembayaran terpilih.
-            if (
-                (string) $idPemesanan !==
-                (string) $pembayaran->id_pemesanan
-            ) {
-                throw ValidationException::withMessages([
-                    'data.kelompokPemesanan' =>
-                        'Pemesanan tidak sesuai dengan ID pembayaran yang dipilih.',
-                ]);
-            }
+        $layananPaketTersedia = collect();
 
-            // Pastikan pemesanan tidak muncul dua kali.
-            if (in_array($idPemesanan, $idPemesananDiproses)) {
-                throw ValidationException::withMessages([
-                    'data.kelompokPemesanan' =>
-                        "Pemesanan {$idPemesanan} tercatat lebih dari satu kali.",
-                ]);
-            }
-
-            $idPemesananDiproses[] = $idPemesanan;
-
-            $idPaket = $pembayaran->pemesanan->id_paket;
-
-            // Ambil seluruh layanan dari paket wisata.
-            $layananPaket = DetailPaketWisata::query()
-                ->where('id_paket_wisata', $idPaket)
-                ->with('layanan.pihakPenerima')
-                ->get();
-
-            $layananInput = $group['layanan'] ?? [];
-
-            if ($layananPaket->isEmpty() || empty($layananInput)) {
-                throw ValidationException::withMessages([
-                    'data.kelompokPemesanan' =>
-                        "Rincian layanan pemesanan {$idPemesanan} belum tersedia.",
-                ]);
-            }
-
-            // Ambil ID layanan dari paket.
-            $idLayananPaket = $layananPaket
-                ->pluck('id_layanan')
-                ->map(fn ($id) => (string) $id)
-                ->sort()
-                ->values()
-                ->all();
-
-            // Ambil ID layanan dari input.
-            $idLayananInput = collect($layananInput)
-                ->pluck('id_layanan')
-                ->map(fn ($id) => (string) $id)
-                ->sort()
-                ->values()
-                ->all();
-
-            // Pastikan semua layanan paket masuk tepat satu kali.
-            if (
-                $idLayananPaket !== $idLayananInput ||
-                count($idLayananInput) !== count(array_unique($idLayananInput))
-            ) {
-                throw ValidationException::withMessages([
-                    'data.kelompokPemesanan' =>
-                        "Daftar layanan pemesanan {$idPemesanan} tidak sesuai dengan paket wisata.",
-                ]);
-            }
-
-            $totalPembagian = 0;
-
-            foreach ($layananInput as $row) {
-                $idLayanan = $row['id_layanan'] ?? null;
-
-                $detailPaket = $layananPaket->first(
-                    fn ($item) =>
-                        (string) $item->id_layanan === (string) $idLayanan
+        foreach ($layananPaket as $detail) {
+            if ($detail->layanan) {
+                $layananPaketTersedia->put(
+                    (string) $detail->layanan->id_layanan,
+                    $detail->layanan
                 );
-
-                // Pastikan layanan dan pihak penerima tersedia.
-                if (
-                    ! $detailPaket ||
-                    ! $detailPaket->layanan ||
-                    ! $detailPaket->layanan->pihakPenerima
-                ) {
-                    throw ValidationException::withMessages([
-                        'data.kelompokPemesanan' =>
-                            "Data layanan atau pihak penerima pada pemesanan {$idPemesanan} tidak valid.",
-                    ]);
-                }
-
-                // Pastikan pihak penerima sesuai dengan layanan.
-                if (
-                    (string) ($row['id_pihak_penerima'] ?? '') !==
-                    (string) $detailPaket->layanan->id_pihak_penerima
-                ) {
-                    throw ValidationException::withMessages([
-                        'data.kelompokPemesanan' =>
-                            "Pihak penerima layanan pada pemesanan {$idPemesanan} tidak sesuai.",
-                    ]);
-                }
-
-                // Nominal pembagian wajib diisi dan lebih dari nol.
-                if (
-                    ! isset($row['nominal_bagian']) ||
-                    ! is_numeric($row['nominal_bagian']) ||
-                    (float) $row['nominal_bagian'] <= 0
-                ) {
-                    throw ValidationException::withMessages([
-                        'data.kelompokPemesanan' =>
-                            "Nominal pembagian pada pemesanan {$idPemesanan} wajib diisi dan harus lebih dari nol.",
-                    ]);
-                }
-
-                // Hitung total alokasi dalam satuan sen.
-                $totalPembagian += (int) round(
-                    (float) $row['nominal_bagian'] * 100
-                );
-            }
-
-            // Total alokasi tidak boleh melebihi pendapatan.
-            // Total yang lebih kecil tetap diperbolehkan.
-            if ($totalPembagian > $totalPembayaran) {
-                $formatPembagian = number_format(
-                    $totalPembagian / 100,
-                    0,
-                    ',',
-                    '.'
-                );
-
-                $formatPembayaran = number_format(
-                    $totalPembayaran / 100,
-                    0,
-                    ',',
-                    '.'
-                );
-
-                throw ValidationException::withMessages([
-                    'data.kelompokPemesanan' =>
-                        "Total alokasi Rp{$formatPembagian} melebihi total pendapatan Rp{$formatPembayaran}. Kurangi nominal pembagian terlebih dahulu.",
-                ]);
             }
         }
 
-        // Pastikan hanya ada satu kelompok pemesanan.
+        $layananTambahanTersedia = $pemesanan->layananTambahan
+            ->keyBy(fn ($tambahan) => (string) $tambahan->id_layanan_tambahan);
+
+        $layananPaketInput = $group['layanan'] ?? [];
+        $layananTambahanInput = $group['layananTambahan'] ?? [];
+
+        $idLayananPaketTersedia = $layananPaketTersedia
+            ->keys()
+            ->map(fn ($id) => (string) $id)
+            ->sort()
+            ->values()
+            ->all();
+
+        $idLayananPaketInput = collect($layananPaketInput)
+            ->pluck('id_layanan')
+            ->map(fn ($id) => (string) $id)
+            ->sort()
+            ->values()
+            ->all();
+
         if (
-            count($idPemesananDiproses) !== 1 ||
-            (string) $idPemesananDiproses[0] !==
-            (string) $pembayaran->id_pemesanan
+            $idLayananPaketTersedia !== $idLayananPaketInput ||
+            count($idLayananPaketInput) !== count(array_unique($idLayananPaketInput))
         ) {
             throw ValidationException::withMessages([
-                'data.kelompokPemesanan' =>
-                    'Satu laporan hanya boleh memiliki satu pemesanan dari satu pembayaran.',
+                'data.kelompokPemesanan' => 'Daftar layanan paket tidak sesuai dengan paket wisata.',
             ]);
         }
 
-        // Simpan sementara rincian layanan.
-        $this->kelompokUntukDisimpan = $kelompok;
+        $idTambahanTersedia = $layananTambahanTersedia
+            ->keys()
+            ->map(fn ($id) => (string) $id)
+            ->sort()
+            ->values()
+            ->all();
 
-        // Isi data laporan utama.
+        $idTambahanInput = collect($layananTambahanInput)
+            ->pluck('id_layanan_tambahan')
+            ->map(fn ($id) => (string) $id)
+            ->sort()
+            ->values()
+            ->all();
+
+        if (
+            $idTambahanTersedia !== $idTambahanInput ||
+            count($idTambahanInput) !== count(array_unique($idTambahanInput))
+        ) {
+            throw ValidationException::withMessages([
+                'data.kelompokPemesanan' => 'Daftar layanan tambahan tidak sesuai dengan pemesanan.',
+            ]);
+        }
+
+        $totalDibayar = (float) $pemesanan->pembayarans
+            ->where('status_pembayaran', 'Terverifikasi')
+            ->sum('nominal');
+
+        $totalPembayaran = (int) round($totalDibayar * 100);
+        $totalPembagian = 0;
+        $rincianUntukDisimpan = [];
+
+        foreach ($layananPaketInput as $row) {
+            $idLayanan = (string) ($row['id_layanan'] ?? '');
+
+            $layanan = $layananPaketTersedia->get($idLayanan);
+
+            if (! $layanan) {
+                throw ValidationException::withMessages([
+                    'data.kelompokPemesanan' => 'Data layanan paket tidak ditemukan.',
+                ]);
+            }
+
+            $rincianUntukDisimpan[] = $this->validasiPenerima(
+                $row,
+                $layanan,
+                $idPemesanan,
+                false,
+                $totalPembagian
+            );
+        }
+        foreach ($layananTambahanInput as $row) {
+            $idTambahan = (string) ($row['id_layanan_tambahan'] ?? '');
+            $tambahan = $layananTambahanTersedia->get($idTambahan);
+            $layanan = $tambahan?->layanan;
+
+            if (! $tambahan || ! $layanan) {
+                throw ValidationException::withMessages([
+                    'data.kelompokPemesanan' => 'Data layanan tambahan tidak ditemukan.',
+                ]);
+            }
+
+            if ((string) ($row['id_layanan'] ?? '') !== (string) $layanan->id_layanan) {
+                throw ValidationException::withMessages([
+                    'data.kelompokPemesanan' => 'Data layanan tambahan tidak sesuai dengan pemesanan.',
+                ]);
+            }
+
+            $rincianUntukDisimpan[] = $this->validasiPenerima(
+                $row,
+                $layanan,
+                $idPemesanan,
+                true,
+                $totalPembagian
+            );
+        }
+        if ($totalPembagian > $totalPembayaran) {
+            $formatPembagian = number_format($totalPembagian / 100, 0, ',', '.');
+            $formatPembayaran = number_format($totalPembayaran / 100, 0, ',', '.');
+
+            throw ValidationException::withMessages([
+                'data.kelompokPemesanan' => "Total alokasi Rp{$formatPembagian} melebihi total pendapatan Rp{$formatPembayaran}. Kurangi nominal pembagian terlebih dahulu.",
+            ]);
+        }
+
+        $this->rincianUntukDisimpan = $rincianUntukDisimpan;
+
         $data['id_user'] = auth()->id();
         $data['periode'] = $periode;
         $data['total_pendapatan'] = $totalPembayaran / 100;
 
-        // Hapus field yang bukan kolom tabel laporan utama.
         unset(
             $data['bulan'],
             $data['tahun'],
@@ -268,43 +240,79 @@ class CreatePembagianPendapatan extends CreateRecord
         return $data;
     }
 
-    /**
-     * Simpan rincian layanan setelah laporan dibuat.
-     */
+    private function validasiPenerima(
+        array $row,
+        $layanan,
+        int $idPemesanan,
+        bool $layananTambahan,
+        int &$totalPembagian
+    ): array {
+        $pihak = $layanan->pihakPenerima;
+
+        if (! $pihak) {
+            throw ValidationException::withMessages([
+                'data.kelompokPemesanan' => "Layanan {$layanan->nama_layanan} belum memiliki pihak penerima.",
+            ]);
+        }
+
+        $idPihakInput = (string) ($row['id_pihak_penerima'] ?? '');
+
+        if ($idPihakInput === '' || $idPihakInput !== (string) $pihak->id_pihak_penerima) {
+            throw ValidationException::withMessages([
+                'data.kelompokPemesanan' => "Pihak penerima layanan {$layanan->nama_layanan} tidak sesuai.",
+            ]);
+        }
+
+        $nominalAngka = (int) preg_replace(
+            '/\D/',
+            '',
+            (string) ($row['nominal_bagian'] ?? '')
+        );
+
+        if ($nominalAngka <= 0) {
+            throw ValidationException::withMessages([
+                'data.kelompokPemesanan' => "Nominal pembagian untuk {$layanan->nama_layanan} wajib diisi dan harus lebih dari nol.",
+            ]);
+        }
+
+        $nominalSen = $nominalAngka * 100;
+        $totalPembagian += $nominalSen;
+
+        $namaLayanan = $layanan->nama_layanan;
+
+        if ($layananTambahan) {
+            $namaLayanan .= ' (Tambahan)';
+        }
+
+        return [
+            'id_pemesanan' => $idPemesanan,
+            'id_layanan' => $layanan->id_layanan,
+            'id_pihak_penerima' => $pihak->id_pihak_penerima,
+            'nama_layanan' => $namaLayanan,
+            'nama_pihak_penerima' => $pihak->nama_pihak,
+            'nominal_bagian' => $nominalAngka,
+        ];
+    }
+
     protected function afterCreate(): void
     {
         DB::transaction(function () {
-            foreach ($this->kelompokUntukDisimpan as $group) {
-                $idPemesanan = $group['id_pemesanan'];
-
-                foreach ($group['layanan'] as $row) {
-                    $layanan = Layanan::find($row['id_layanan']);
-
-                    $pihak = $layanan?->pihakPenerima;
-
-                    if (! $layanan || ! $pihak) {
-                        throw ValidationException::withMessages([
-                            'data.kelompokPemesanan' =>
-                                'Data layanan atau pihak penerima tidak ditemukan saat penyimpanan.',
-                        ]);
-                    }
-
-                    $this->record->detailPembagianPendapatan()->create([
-                        'id_pemesanan' => $idPemesanan,
-                        'id_layanan' => $row['id_layanan'],
-                        'id_pihak_penerima' => $row['id_pihak_penerima'],
-                        'nama_layanan' => $layanan->nama_layanan,
-                        'nama_pihak_penerima' => $pihak->nama_pihak,
-                        'nominal_bagian' => $row['nominal_bagian'],
-                    ]);
-                }
+            foreach ($this->rincianUntukDisimpan as $row) {
+                $this->record->detailPembagianPendapatan()->create([
+                    'id_pemesanan' => $row['id_pemesanan'],
+                    'id_layanan' => $row['id_layanan'],
+                    'id_pihak_penerima' => $row['id_pihak_penerima'],
+                    'nama_layanan' => $row['nama_layanan'],
+                    'nama_pihak_penerima' => $row['nama_pihak_penerima'],
+                    'nominal_bagian' => $row['nominal_bagian'],
+                ]);
             }
         });
 
         Notification::make()
             ->success()
             ->title('Pembagian pendapatan berhasil disimpan')
-            ->body('Data pembagian pendapatan dan seluruh rincian layanan berhasil dibuat.')
+            ->body('Pembagian pendapatan paket dan layanan tambahan berhasil disimpan.')
             ->send();
     }
 }

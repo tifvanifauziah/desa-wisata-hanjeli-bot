@@ -31,7 +31,7 @@ class PihakPenerimaResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pihak Penerima';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data Wisata';
 
     protected static ?int $navigationSort = 2;
 

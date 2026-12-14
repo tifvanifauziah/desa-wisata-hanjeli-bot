@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 
 class PaketWisatasTable
 {
-    // Mengambil layanan berdasarkan kategori
+
     private static function getLayananPerKategori(PaketWisata $record): array
     {
         $details = DB::table('detail_paket_wisata')
@@ -63,7 +63,6 @@ class PaketWisatasTable
             ->all();
     }
 
-    // Mengubah fasilitas menjadi daftar
     private static function formatFasilitas($state): array
     {
         if (is_array($state)) {
@@ -92,7 +91,6 @@ class PaketWisatasTable
             ->all();
     }
 
-    // Mengambil layanan lama untuk ditampilkan pada form Edit
     private static function getLayananUntukEdit(PaketWisata $record): array
     {
         $details = DB::table('detail_paket_wisata')
@@ -143,7 +141,6 @@ class PaketWisatasTable
                     ->label('Deskripsi')
                     ->limit(50),
 
-                // HARGA PAKET
                 TextColumn::make('harga')
                     ->label('Harga Paket per Orang')
                     ->formatStateUsing(
@@ -156,7 +153,7 @@ class PaketWisatasTable
                     )
                     ->sortable(),
 
-                // DURASI PAKET
+
                 TextColumn::make('durasi')
                     ->label('Durasi')
                     ->suffix(' Hari')
@@ -169,11 +166,6 @@ class PaketWisatasTable
             ])
 
             ->recordActions([
-
-                // =====================================
-                // VIEW DETAIL PAKET WISATA
-                // =====================================
-
                 ViewAction::make()
                     ->label('View')
                     ->color('info')
@@ -215,7 +207,6 @@ class PaketWisatasTable
 
                             ]),
 
-                        // FASILITAS PAKET
                         Section::make('Fasilitas Paket')
                             ->icon('heroicon-o-sparkles')
                             ->schema([
@@ -233,7 +224,6 @@ class PaketWisatasTable
 
                             ]),
 
-                        // LAYANAN DAN AKTIVITAS
                         Section::make('Layanan dan Aktivitas')
                             ->icon('heroicon-o-clipboard-document-list')
                             ->schema([
@@ -264,17 +254,11 @@ class PaketWisatasTable
                             ]),
 
                     ]),
-
-                // =====================================
-                // EDIT PAKET WISATA
-                // =====================================
-
                 EditAction::make()
                     ->label('Edit')
                     ->modalHeading('Edit Paket Wisata')
                     ->modalWidth('4xl')
 
-                    // Mengisi data lama ke dalam form
                     ->fillForm(function (PaketWisata $record): array {
                         return [
                             'nama_paket' => $record->nama_paket,
@@ -290,7 +274,7 @@ class PaketWisatasTable
                         ];
                     })
 
-                    // FORM EDIT
+   
                     ->schema([
 
                         Section::make('Informasi Paket')
@@ -341,7 +325,7 @@ class PaketWisatasTable
 
                             ]),
 
-                        // LAYANAN DALAM PAKET WISATA
+
                         Section::make('Layanan dalam Paket Wisata')
                             ->icon('heroicon-o-clipboard-document-list')
                             ->schema([
@@ -407,7 +391,6 @@ class PaketWisatasTable
 
                     ])
 
-                    // MENYIMPAN SELURUH PERUBAHAN
                     ->using(function (
                         PaketWisata $record,
                         array $data
@@ -431,7 +414,6 @@ class PaketWisatasTable
                             $selectedIds
                         ) {
 
-                            // UPDATE INFORMASI PAKET
                             $record->update([
                                 'nama_paket' => $data['nama_paket'],
                                 'deskripsi' => $data['deskripsi'] ?? null,
@@ -440,10 +422,8 @@ class PaketWisatasTable
                                 'fasilitas' => $data['fasilitas'] ?? '',
                             ]);
 
-                            // HAPUS DETAIL LAYANAN LAMA
                             $record->detailPaketWisata()->delete();
 
-                            // SIMPAN LAYANAN TERBARU
                             foreach ($selectedIds as $layananId) {
                                 $record->detailPaketWisata()->create([
                                     'id_layanan' => $layananId,
@@ -454,27 +434,19 @@ class PaketWisatasTable
                         });
                     }),
 
-                // =====================================
-                // DELETE PAKET WISATA
-                // =====================================
-
                 DeleteAction::make()
                     ->label('Delete'),
 
             ])
 
-            // BULK ACTION
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ])
 
-            // PAGINATION
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
-
-            // CLASS KHUSUS UNTUK STYLING
             ->extraAttributes([
                 'class' => 'paket-wisata-table',
             ]);

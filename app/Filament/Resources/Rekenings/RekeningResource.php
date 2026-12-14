@@ -27,7 +27,7 @@ class RekeningResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Rekening';
 
-    protected static UnitEnum|string|null $navigationGroup = 'Master Data';
+    protected static UnitEnum|string|null $navigationGroup = 'Master Data Wisata';
 
     protected static ?int $navigationSort = 5;
 
