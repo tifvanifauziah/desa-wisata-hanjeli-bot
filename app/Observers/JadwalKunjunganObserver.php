@@ -7,8 +7,8 @@ use App\Services\PengukuranSdgService;
 
 class JadwalKunjunganObserver
 {
-    private const INDIKATOR_WISATAWAN = 1;
-    private const INDIKATOR_PEMESANAN = 2;
+    private const INDIKATOR_WISATAWAN = 'jumlah wisatawan';
+    private const INDIKATOR_PEMESANAN = 'jumlah pemesanan';
 
     /**
      * Memperbarui indikator yang sudah tersedia.

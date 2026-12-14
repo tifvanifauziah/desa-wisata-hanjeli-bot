@@ -7,8 +7,8 @@ use App\Services\PengukuranSdgService;
 
 class PembayaranObserver
 {
-    private const INDIKATOR_PENDAPATAN = 3;
-    private const INDIKATOR_TRANSAKSI = 4;
+    private const INDIKATOR_PENDAPATAN = 'total pendapatan';
+    private const INDIKATOR_TRANSAKSI = 'jumlah transaksi';
 
     /**
      * Memperbarui indikator yang sudah tersedia.

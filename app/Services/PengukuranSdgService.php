@@ -13,6 +13,20 @@ use Illuminate\Validation\ValidationException;
 
 class PengukuranSdgService
 {
+    private const INDIKATOR_MITRA = 'jumlah kerja sama dengan mitra lokal';
+
+    /**
+     * Mencari ID indikator dari namanya, karena ID di setiap
+     * database bisa berbeda. Null jika indikator belum dibuat.
+     */
+    private function cariIdIndikator(string $namaIndikator): ?int
+    {
+        return IndikatorSdg::query()
+            ->where('nama_indikator', 'like', '%' . $namaIndikator . '%')
+            ->orderBy('id_indikator')
+            ->value('id_indikator');
+    }
+
     /**
      * Menghitung nilai indikator berdasarkan periode.
      */
@@ -122,6 +136,12 @@ class PengukuranSdgService
     public function perbaruiPengukuranMitraUntukTanggal(
         CarbonInterface|string $tanggal
     ): void {
+        $idIndikator = $this->cariIdIndikator(self::INDIKATOR_MITRA);
+
+        if ($idIndikator === null) {
+            return;
+        }
+
         $tanggal = Carbon::parse($tanggal);
 
         $periode = [
@@ -139,14 +159,14 @@ class PengukuranSdgService
 
         foreach ($periode as $data) {
             $hasil = $this->hitung(
-                6,
+                $idIndikator,
                 $data['jenis_periode'],
                 $data['tahun'],
                 $data['bulan']
             );
 
             $pengukuran = PengukuranSdg::query()
-                ->where('id_indikator', 6)
+                ->where('id_indikator', $idIndikator)
                 ->where('jenis_periode', $data['jenis_periode'])
                 ->where('tahun', $data['tahun'])
                 ->when(
@@ -212,9 +232,15 @@ class PengukuranSdgService
      * yang sudah tersedia berdasarkan tanggal sumber.
      */
     public function perbaruiIndikatorUntukTanggal(
-        int $idIndikator,
+        string $namaIndikator,
         CarbonInterface|string $tanggal
     ): void {
+        $idIndikator = $this->cariIdIndikator($namaIndikator);
+
+        if ($idIndikator === null) {
+            return;
+        }
+
         $tanggal = Carbon::parse($tanggal);
 
         $this->simpanAtauPerbarui(
