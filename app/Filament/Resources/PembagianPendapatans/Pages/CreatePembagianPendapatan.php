@@ -59,7 +59,7 @@ class CreatePembagianPendapatan extends CreateRecord
             ->with([
                 'pemesanan',
                 'pemesanan.pembayarans',
-                'pemesanan.layananTambahan.layanan.pihakPenerima',
+                'pemesanan.layananTambahan.layanan.pihakPenerimas',
             ])
             ->first();
 
@@ -91,7 +91,7 @@ class CreatePembagianPendapatan extends CreateRecord
 
         $layananPaket = DetailPaketWisata::query()
             ->where('id_paket_wisata', $pemesanan->id_paket)
-            ->with('layanan.pihakPenerima')
+            ->with('layanan.pihakPenerimas')
             ->get();
 
         if ($layananPaket->isEmpty()) {
@@ -117,16 +117,18 @@ class CreatePembagianPendapatan extends CreateRecord
         $layananPaketInput = $group['layanan'] ?? [];
         $layananTambahanInput = $group['layananTambahan'] ?? [];
 
+        // Dicocokkan per pasangan layanan dan pihak penerima,
+        // karena satu layanan bisa memiliki beberapa penerima.
         $idLayananPaketTersedia = $layananPaketTersedia
-            ->keys()
-            ->map(fn ($id) => (string) $id)
+            ->flatMap(fn ($layanan) => $layanan->pihakPenerimas->map(
+                fn ($pihak) => $layanan->id_layanan . '-' . $pihak->id_pihak_penerima
+            ))
             ->sort()
             ->values()
             ->all();
 
         $idLayananPaketInput = collect($layananPaketInput)
-            ->pluck('id_layanan')
-            ->map(fn ($id) => (string) $id)
+            ->map(fn ($row) => ($row['id_layanan'] ?? '') . '-' . ($row['id_pihak_penerima'] ?? ''))
             ->sort()
             ->values()
             ->all();
@@ -141,15 +143,15 @@ class CreatePembagianPendapatan extends CreateRecord
         }
 
         $idTambahanTersedia = $layananTambahanTersedia
-            ->keys()
-            ->map(fn ($id) => (string) $id)
+            ->flatMap(fn ($tambahan) => ($tambahan->layanan?->pihakPenerimas ?? collect())->map(
+                fn ($pihak) => $tambahan->id_layanan_tambahan . '-' . $pihak->id_pihak_penerima
+            ))
             ->sort()
             ->values()
             ->all();
 
         $idTambahanInput = collect($layananTambahanInput)
-            ->pluck('id_layanan_tambahan')
-            ->map(fn ($id) => (string) $id)
+            ->map(fn ($row) => ($row['id_layanan_tambahan'] ?? '') . '-' . ($row['id_pihak_penerima'] ?? ''))
             ->sort()
             ->values()
             ->all();
@@ -247,17 +249,16 @@ class CreatePembagianPendapatan extends CreateRecord
         bool $layananTambahan,
         int &$totalPembagian
     ): array {
-        $pihak = $layanan->pihakPenerima;
-
-        if (! $pihak) {
+        if ($layanan->pihakPenerimas->isEmpty()) {
             throw ValidationException::withMessages([
                 'data.kelompokPemesanan' => "Layanan {$layanan->nama_layanan} belum memiliki pihak penerima.",
             ]);
         }
 
-        $idPihakInput = (string) ($row['id_pihak_penerima'] ?? '');
+        $pihak = $layanan->pihakPenerimas
+            ->firstWhere('id_pihak_penerima', (int) ($row['id_pihak_penerima'] ?? 0));
 
-        if ($idPihakInput === '' || $idPihakInput !== (string) $pihak->id_pihak_penerima) {
+        if (! $pihak) {
             throw ValidationException::withMessages([
                 'data.kelompokPemesanan' => "Pihak penerima layanan {$layanan->nama_layanan} tidak sesuai.",
             ]);
