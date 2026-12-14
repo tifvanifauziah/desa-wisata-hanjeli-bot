@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class PengukuranSdgService
 {
-    private const INDIKATOR_MITRA = 'jumlah kerja sama dengan mitra lokal';
+    private const INDIKATOR_MITRA = 'mitra';
 
     /**
      * Mencari ID indikator dari namanya, karena ID di setiap
@@ -76,7 +76,7 @@ class PengukuranSdgService
             str_contains($namaIndikator, 'jumlah transaksi') =>
                 $this->jumlahTransaksi($tanggalMulai, $tanggalSelesai),
 
-            str_contains($namaIndikator, 'jumlah kerja sama dengan mitra lokal') =>
+            str_contains($namaIndikator, self::INDIKATOR_MITRA) =>
                 $this->jumlahKerjaSamaMitra(
                     $tanggalMulai,
                     $tanggalSelesai
