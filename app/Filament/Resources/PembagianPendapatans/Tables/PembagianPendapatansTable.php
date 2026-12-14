@@ -28,21 +28,15 @@ class PembagianPendapatansTable
         return $table
             ->columns([
 
-                // NOMOR URUT
+    
                 TextColumn::make('id_pembagian')
                     ->label('No.')
                     ->rowIndex(),
 
-                // ID PEMBAYARAN
+       
                 TextColumn::make('id_pembayaran')
                     ->label('ID Pembayaran')
-                    ->state(fn ($record) => $record->detailPembagianPendapatan
-                        ->map(fn ($detail) => $detail->pemesanan?->pembayaran?->id_pembayaran)
-                        ->filter()
-                        ->unique()
-                        ->sort()
-                        ->implode(', ')
-                    )
+                    ->rowIndex()
                     ->sortable(query: function (Builder $query, string $direction) {
                         $subquery = DB::table('detail_pembagian_pendapatan as dp')
                             ->join(
@@ -498,6 +492,7 @@ class PembagianPendapatansTable
 
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
+
             // CSS CLASS KHUSUS PEMBAGIAN PENDAPATAN
             ->extraAttributes([
                 'class' => 'pembagian-pendapatan-table',

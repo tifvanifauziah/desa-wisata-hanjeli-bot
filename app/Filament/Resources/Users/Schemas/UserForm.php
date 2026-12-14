@@ -33,7 +33,6 @@ class UserForm
                     ->label('Role')
                     ->options([
                         'Admin' => 'Admin',
-                        'Keuangan' => 'Keuangan',
                     ])
                     ->required(),
             ]);

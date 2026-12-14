@@ -2,12 +2,13 @@
 
 namespace App\Filament\Pages;
 
-use Filament\Pages\Page;
 use App\Filament\Widgets\TopPaketWisataChart;
 use App\Filament\Widgets\DashboardStats;
 use App\Filament\Widgets\BookingChart;
 use App\Filament\Widgets\PendapatanPerBulanChart;
+use App\Models\Pembayaran;
 use BackedEnum;
+use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
 
 class Dashboard extends Page
@@ -34,10 +35,22 @@ class Dashboard extends Page
     public function getTahunPilihan(): array
     {
         $tahunSekarang = (int) now()->year;
+
         return range(
             max(2026, $tahunSekarang - 5),
             $tahunSekarang + 5
         );
+    }
+
+    public function getJumlahPembayaranMenungguVerifikasi(): int
+    {
+        if (!auth()->user()?->isAdmin()) {
+            return 0;
+        }
+
+        return Pembayaran::query()
+            ->where('status_pembayaran', 'Menunggu Verifikasi')
+            ->count();
     }
 
     public function getHeading(): string

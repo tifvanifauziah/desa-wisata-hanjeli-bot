@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Layanan extends Model
@@ -24,7 +25,6 @@ class Layanan extends Model
         'harga' => 'decimal:2',
     ];
 
-    // Relasi ke Pihak Penerima
     public function pihakPenerima(): BelongsTo
     {
         return $this->belongsTo(
@@ -34,7 +34,18 @@ class Layanan extends Model
         );
     }
 
-    // Relasi ke Kategori Layanan
+    public function pihakPenerimas(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            PihakPenerima::class,
+            'layanan_pihak_penerima',
+            'id_layanan',
+            'id_pihak_penerima',
+            'id_layanan',
+            'id_pihak_penerima'
+        );
+    }
+
     public function kategoriLayanan(): BelongsTo
     {
         return $this->belongsTo(
@@ -43,8 +54,6 @@ class Layanan extends Model
             'id_kategori_layanan'
         );
     }
-
-    // Relasi ke Satuan Harga
     public function satuanHarga(): BelongsTo
     {
         return $this->belongsTo(
@@ -54,7 +63,7 @@ class Layanan extends Model
         );
     }
 
-    // Relasi ke Detail Paket Wisata
+
     public function detailPaketWisata(): HasMany
     {
         return $this->hasMany(

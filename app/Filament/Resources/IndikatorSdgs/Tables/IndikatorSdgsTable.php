@@ -48,7 +48,6 @@ class IndikatorSdgsTable
                     ->sortable(),
             ])
 
-            // AKSI PER DATA
             ->recordActions([
                 ViewAction::make()
                     ->label('View')
@@ -59,18 +58,14 @@ class IndikatorSdgsTable
                 DeleteAction::make(),
             ])
 
-            // AKSI DATA TERPILIH
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ])
 
-            // PAGINATION
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
-
-            // CLASS KHUSUS TABEL INDIKATOR SDGS
             ->extraAttributes([
                 'class' => 'indikator-sdgs-table',
             ]);

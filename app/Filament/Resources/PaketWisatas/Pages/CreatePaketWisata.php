@@ -13,10 +13,7 @@ class CreatePaketWisata extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-        // Ambil data layanan dari Repeater
         $kategoriLayanan = $data['layanan_per_kategori'] ?? [];
-
-        // Gabungkan seluruh layanan yang dipilih
         $layananIds = collect($kategoriLayanan)
             ->flatMap(fn ($item) => $item['layanan_ids'] ?? [])
             ->map(fn ($id) => (int) $id)
@@ -24,15 +21,12 @@ class CreatePaketWisata extends CreateRecord
             ->values()
             ->all();
 
-        // Hapus field Repeater dari data utama
         unset($data['layanan_per_kategori']);
 
         return DB::transaction(function () use ($data, $layananIds) {
 
-            // Simpan data utama paket wisata
             $paket = static::getModel()::create($data);
 
-            // Simpan layanan ke detail_paket_wisata
             foreach ($layananIds as $layananId) {
                 $paket->detailPaketWisata()->create([
                     'id_layanan' => $layananId,
@@ -43,7 +37,6 @@ class CreatePaketWisata extends CreateRecord
         });
     }
 
-    // Setelah Create berhasil, kembali ke daftar Paket Wisata
     protected function getRedirectUrl(): string
     {
         return static::getResource()::getUrl('index');

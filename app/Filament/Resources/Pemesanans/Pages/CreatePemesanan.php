@@ -27,7 +27,7 @@ class CreatePemesanan extends CreateRecord
 
             /*
             |--------------------------------------------------------------------------
-            | 1. VALIDASI ADMIN
+            | 1. VALIDASI ADMIN DAN METODE PEMBAYARAN
             |--------------------------------------------------------------------------
             */
 
@@ -36,6 +36,20 @@ class CreatePemesanan extends CreateRecord
             if (! $admin) {
                 throw ValidationException::withMessages([
                     'id_wisatawan' => 'Admin harus login terlebih dahulu.',
+                ]);
+            }
+
+            $metodePembayaran = $data['metode_pembayaran'] ?? null;
+
+            $metodePembayaranValid = [
+                'Transfer Bank',
+                'Tunai',
+                'QRIS',
+            ];
+
+            if (! in_array($metodePembayaran, $metodePembayaranValid, true)) {
+                throw ValidationException::withMessages([
+                    'metode_pembayaran' => 'Metode pembayaran wajib dipilih.',
                 ]);
             }
 
@@ -124,7 +138,7 @@ class CreatePemesanan extends CreateRecord
 
             /*
             |--------------------------------------------------------------------------
-            | 5. CEK KETERSEDIAAN JADWAL
+            | 5. CEK KETERSEDIAAN JADWAL DAN KUOTA
             |--------------------------------------------------------------------------
             */
 
@@ -133,7 +147,9 @@ class CreatePemesanan extends CreateRecord
                 ->orderBy('tanggal')
                 ->lockForUpdate()
                 ->get()
-                ->keyBy(fn ($jadwal) => $jadwal->tanggal->toDateString());
+                ->keyBy(fn ($jadwal) => Carbon::parse(
+                    $jadwal->getRawOriginal('tanggal')
+                )->toDateString());
 
             if ($jadwals->count() !== count($tanggalKunjungan)) {
                 throw ValidationException::withMessages([
@@ -147,11 +163,22 @@ class CreatePemesanan extends CreateRecord
                 $jadwal = $jadwals->get($tanggal);
 
                 if ($jadwal->status_jadwal === 'Ditutup') {
+
+                    $tanggalFormat = Carbon::parse($tanggal)
+                        ->locale('id')
+                        ->translatedFormat('d F Y');
+
+                    $pesan = "Jadwal kunjungan tanggal {$tanggalFormat} sedang ditutup.";
+
+                    Notification::make()
+                        ->title('Jadwal Kunjungan Ditutup')
+                        ->body($pesan)
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
                     throw ValidationException::withMessages([
-                        'tanggal_mulai' =>
-                            'Jadwal tanggal ' .
-                            Carbon::parse($tanggal)->translatedFormat('d F Y') .
-                            ' sedang ditutup.',
+                        'tanggal_mulai' => $pesan,
                     ]);
                 }
 
@@ -177,12 +204,33 @@ class CreatePemesanan extends CreateRecord
                 $sisaKuota = (int) $jadwal->kuota
                     - (int) $jumlahTerpesan;
 
+                /*
+                |--------------------------------------------------------------------------
+                | NOTIFIKASI KUOTA HABIS ATAU TIDAK MENCUKUPI
+                |--------------------------------------------------------------------------
+                */
+
                 if ($sisaKuota < $jumlahWisatawan) {
+
+                    $tanggalFormat = Carbon::parse($tanggal)
+                        ->locale('id')
+                        ->translatedFormat('d F Y');
+
+                    if ($sisaKuota <= 0) {
+                        $pesan = "Kuota kunjungan tanggal {$tanggalFormat} sudah habis.";
+                    } else {
+                        $pesan = "Kuota kunjungan tanggal {$tanggalFormat} tidak mencukupi. Sisa kuota hanya {$sisaKuota} orang, sedangkan jumlah wisatawan yang dipesan {$jumlahWisatawan} orang.";
+                    }
+
+                    Notification::make()
+                        ->title('Kuota Wisata Tidak Mencukupi')
+                        ->body($pesan)
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
                     throw ValidationException::withMessages([
-                        'tanggal_mulai' =>
-                            'Kuota tanggal ' .
-                            Carbon::parse($tanggal)->translatedFormat('d F Y') .
-                            " tidak mencukupi. Sisa kuota: {$sisaKuota} orang.",
+                        'tanggal_mulai' => $pesan,
                     ]);
                 }
             }
@@ -202,6 +250,7 @@ class CreatePemesanan extends CreateRecord
                 'jumlah_wisatawan' => $jumlahWisatawan,
                 'total_biaya' => $totalPaket,
                 'status_pemesanan' => 'Menunggu Pembayaran',
+                'sumber_pemesanan' => 'Admin',
             ]);
 
             /*
@@ -302,23 +351,16 @@ class CreatePemesanan extends CreateRecord
 
             /*
             |--------------------------------------------------------------------------
-            | 10. BUAT SATU DATA PEMBAYARAN UTAMA
+            | 10. BUAT DATA PEMBAYARAN
             |--------------------------------------------------------------------------
-            |
-            | Tidak menggunakan DP atau Lunas di awal pemesanan.
-            | Nominal awal 0 karena belum ada pembayaran yang diterima.
-            | Pencatatan pembayaran dilakukan melalui menu Pembayaran.
-            |
             */
 
             Pembayaran::create([
                 'id_pemesanan' => $pemesanan->id_pemesanan,
-                'id_user' => $admin->id,
                 'tanggal_bayar' => now(),
-                'status_pembayaran' => 'Menunggu Pembayaran',
-                'metode_pembayaran' => 'Belum Dibayar',
-                'nominal' => 0,
-                'jenis_pembayaran' => 'Pembayaran',
+                'status_pembayaran' => 'Menunggu Verifikasi',
+                'metode_pembayaran' => $metodePembayaran,
+                'nominal' => $totalTagihan,
                 'bukti_pembayaran' => null,
                 'alasan_penolakan' => null,
                 'keterangan_penolakan' => null,
@@ -351,7 +393,7 @@ class CreatePemesanan extends CreateRecord
             ->success()
             ->title('Pemesanan berhasil dibuat')
             ->body(
-                'Data wisatawan, pemesanan, jadwal, layanan tambahan, dan satu data pembayaran berhasil disimpan.'
+                'Pemesanan dan data pembayaran berhasil dibuat. Silakan lakukan verifikasi melalui menu Pembayaran.'
             );
     }
 }

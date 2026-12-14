@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\JadwalKunjungans\Tables;
 
+use App\Models\Pemesanan;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -13,10 +14,50 @@ use Filament\Tables\Filters\SelectFilter;
 
 class JadwalKunjungansTable
 {
+
+    private static function hitungTerisi($record): int
+    {
+        return (int) Pemesanan::query()
+            ->where('status_pemesanan', '!=', 'Dibatalkan')
+            ->where(function ($query) use ($record) {
+                $query->where('id_jadwal', $record->id_jadwal)
+                    ->orWhereHas('jadwals', function ($subQuery) use ($record) {
+                        $subQuery->where(
+                            'jadwal_kunjungan.id_jadwal',
+                            $record->id_jadwal
+                        );
+                    });
+            })
+            ->sum('jumlah_wisatawan');
+    }
+
+    private static function hitungSisaKuota($record): int
+    {
+        $terisi = self::hitungTerisi($record);
+
+        return max(0, (int) $record->kuota - $terisi);
+    }
+
+    private static function getStatusJadwal($record): string
+    {
+        if ($record->status_jadwal === 'Ditutup') {
+            return 'Ditutup';
+        }
+
+        $terisi = self::hitungTerisi($record);
+
+        if ($terisi >= (int) $record->kuota) {
+            return 'Penuh';
+        }
+
+        return 'Tersedia';
+    }
+
     public static function configure(Table $table): Table
     {
         return $table
             ->columns([
+
                 TextColumn::make('id_jadwal')
                     ->label('ID Jadwal')
                     ->rowIndex(),
@@ -35,18 +76,15 @@ class JadwalKunjungansTable
                 TextColumn::make('jumlah_terisi')
                     ->label('Terisi')
                     ->getStateUsing(fn ($record) =>
-                        $record->pemesanans()->sum('jumlah_wisatawan')
+                        self::hitungTerisi($record)
                     )
                     ->suffix(' Orang'),
 
                 TextColumn::make('sisa_kuota')
                     ->label('Sisa Kuota')
-                    ->getStateUsing(function ($record) {
-                        $terisi = (int) $record->pemesanans()
-                            ->sum('jumlah_wisatawan');
-
-                        return max(0, (int) $record->kuota - $terisi);
-                    })
+                    ->getStateUsing(fn ($record) =>
+                        self::hitungSisaKuota($record)
+                    )
                     ->suffix(' Orang')
                     ->color(fn ($state) => (int) $state === 0
                         ? 'danger'
@@ -55,35 +93,30 @@ class JadwalKunjungansTable
                 TextColumn::make('status_jadwal')
                     ->label('Status Jadwal')
                     ->badge()
-                    ->getStateUsing(function ($record) {
-                        if ($record->status_jadwal === 'Tersedia') {
-                            return 'Tersedia';
-                        }
-
-                        $terisi = (int) $record->pemesanans()
-                            ->sum('jumlah_wisatawan');
-
-                        if ($terisi >= (int) $record->kuota) {
-                            return 'Penuh';
-                        }
-
-                        return 'Tersedia';
-                    })
+                    ->getStateUsing(fn ($record) =>
+                        self::getStatusJadwal($record)
+                    )
                     ->color(fn (string $state): string => match ($state) {
                         'Tersedia' => 'success',
                         'Penuh' => 'warning',
+                        'Ditutup' => 'danger',
                         default => 'gray',
                     }),
+
             ])
             ->filters([
+
                 SelectFilter::make('status_jadwal')
                     ->label('Status Jadwal')
                     ->options([
                         'Tersedia' => 'Tersedia',
                         'Penuh' => 'Penuh',
+                        'Ditutup' => 'Ditutup',
                     ]),
+
             ])
             ->recordActions([
+
                 ViewAction::make()
                     ->label('View')
                     ->color('info'),
@@ -91,6 +124,7 @@ class JadwalKunjungansTable
                 EditAction::make(),
 
                 DeleteAction::make(),
+
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

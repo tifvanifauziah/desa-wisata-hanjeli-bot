@@ -25,7 +25,7 @@ class LayananResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data Wisata';
 
     protected static ?string $navigationLabel = 'Layanan';
 
@@ -35,37 +35,30 @@ class LayananResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
-    // Hanya Admin yang boleh melihat daftar Layanan
     public static function canViewAny(): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Sembunyikan menu dari Petugas Keuangan
     public static function shouldRegisterNavigation(): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Hanya Admin yang boleh menambahkan Layanan
     public static function canCreate(): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
-
-    // Hanya Admin yang boleh melihat detail Layanan
     public static function canView(Model $record): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Hanya Admin yang boleh mengedit Layanan
     public static function canEdit(Model $record): bool
     {
         return Auth::user()?->isAdmin() ?? false;
     }
 
-    // Hanya Admin yang boleh menghapus Layanan
     public static function canDelete(Model $record): bool
     {
         return Auth::user()?->isAdmin() ?? false;
