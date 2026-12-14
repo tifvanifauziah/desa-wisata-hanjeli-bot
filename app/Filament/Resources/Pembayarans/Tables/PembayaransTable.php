@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Pembayarans\Tables;
 
+use App\Http\Controllers\TelegramBotController;
 use App\Models\Pembayaran;
 use App\Models\Pemesanan;
 use Filament\Actions\Action;
@@ -25,6 +26,21 @@ use Illuminate\Support\Facades\DB;
 
 class PembayaransTable
 {
+    /**
+     * Mengirim status pembayaran (dan e-ticket jika terverifikasi)
+     * ke Telegram wisatawan, lalu mengembalikan keterangannya.
+     */
+    private static function kirimNotifikasiTelegram(Pembayaran $pembayaran): string
+    {
+        if (blank($pembayaran->pemesanan?->wisatawan?->telegram_chat_id)) {
+            return 'Wisatawan tidak terhubung ke Telegram, jadi notifikasi tidak dikirim.';
+        }
+
+        return TelegramBotController::notifyPaymentStatus($pembayaran->fresh())
+            ? 'Notifikasi Telegram berhasil dikirim.'
+            : 'Namun, notifikasi Telegram gagal dikirim.';
+    }
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -390,7 +406,7 @@ class PembayaransTable
                         abort_unless(Auth::user()?->isAdmin(), 403);
 
                         try {
-                            DB::transaction(function () use ($record) {
+                            $pembayaran = DB::transaction(function () use ($record) {
 
                                 $pemesanan = Pemesanan::where(
                                     'id_pemesanan',
@@ -456,11 +472,13 @@ class PembayaransTable
                                         ? 'Selesai'
                                         : 'Menunggu Pembayaran',
                                 ]);
+
+                                return $pembayaran;
                             });
 
                             Notification::make()
                                 ->title('Pembayaran berhasil diverifikasi')
-                                ->body('Status pembayaran berhasil diperbarui.')
+                                ->body('Status pembayaran berhasil diperbarui. ' . self::kirimNotifikasiTelegram($pembayaran))
                                 ->success()
                                 ->send();
 
@@ -526,7 +544,7 @@ class PembayaransTable
                         abort_unless(Auth::user()?->isAdmin(), 403);
 
                         try {
-                            DB::transaction(function () use ($data, $record) {
+                            $pembayaran = DB::transaction(function () use ($data, $record) {
 
                                 $pemesanan = Pemesanan::where(
                                     'id_pemesanan',
@@ -556,11 +574,13 @@ class PembayaransTable
                                             ? ($data['keterangan_penolakan'] ?? null)
                                             : null,
                                 ]);
+
+                                return $pembayaran;
                             });
 
                             Notification::make()
                                 ->title('Pembayaran berhasil ditolak')
-                                ->body('Alasan penolakan berhasil disimpan.')
+                                ->body('Alasan penolakan berhasil disimpan. ' . self::kirimNotifikasiTelegram($pembayaran))
                                 ->success()
                                 ->send();
 

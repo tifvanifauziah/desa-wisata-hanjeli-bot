@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Layanans\Tables;
 
-use App\Models\JenisPihak;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -59,26 +58,12 @@ class LayanansTable
                     ->sortable()
                     ->badge(),
 
-                TextColumn::make('pihakPenerima.nama_pihak')
+                TextColumn::make('pihakPenerimas.nama_pihak')
                     ->label('Pihak Penerima')
                     ->searchable(),
 
-                TextColumn::make('pihakPenerima.jenis_pihak')
+                TextColumn::make('pihakPenerimas.jenisPihak.nama_jenis_pihak')
                     ->label('Jenis Pihak')
-                    ->formatStateUsing(function ($state) {
-
-                        if (blank($state)) {
-                            return '-';
-                        }
-
-                        if (! is_numeric($state)) {
-                            return $state;
-                        }
-
-                        return JenisPihak::find($state)
-                            ?->nama_jenis_pihak
-                            ?? '-';
-                    })
                     ->badge()
                     ->color('info'),
 

@@ -595,8 +595,8 @@ class PembagianPendapatanForm
                 'pemesanan.wisatawan',
                 'pemesanan.jadwalKunjungan',
                 'pemesanan.pembayarans',
-                'pemesanan.paketWisata.detailPaketWisata.layanan.pihakPenerima',
-                'pemesanan.layananTambahan.layanan.pihakPenerima',
+                'pemesanan.paketWisata.detailPaketWisata.layanan.pihakPenerimas',
+                'pemesanan.layananTambahan.layanan.pihakPenerimas',
             ])
             ->first();
 
@@ -647,11 +647,11 @@ class PembagianPendapatanForm
 
             $layanan = $detail->layanan;
 
-            if (! $layanan || ! $layanan->pihakPenerima) {
+            if (! $layanan || $layanan->pihakPenerimas->isEmpty()) {
                 Notification::make()
                     ->warning()
                     ->title('Data layanan belum lengkap')
-                    ->body('Pastikan setiap layanan memiliki satu pihak penerima.')
+                    ->body('Pastikan setiap layanan memiliki pihak penerima.')
                     ->persistent()
                     ->send();
 
@@ -660,15 +660,16 @@ class PembagianPendapatanForm
                 return;
             }
 
-            $pihak = $layanan->pihakPenerima;
-
-            $layananRows[] = [
-                'id_layanan' => $layanan->id_layanan,
-                'id_pihak_penerima' => $pihak->id_pihak_penerima,
-                'nama_layanan' => $layanan->nama_layanan,
-                'nama_pihak_penerima' => $pihak->nama_pihak,
-                'nominal_bagian' => null,
-            ];
+            // Satu baris untuk setiap pihak penerima.
+            foreach ($layanan->pihakPenerimas as $pihak) {
+                $layananRows[] = [
+                    'id_layanan' => $layanan->id_layanan,
+                    'id_pihak_penerima' => $pihak->id_pihak_penerima,
+                    'nama_layanan' => $layanan->nama_layanan,
+                    'nama_pihak_penerima' => $pihak->nama_pihak,
+                    'nominal_bagian' => null,
+                ];
+            }
         }
 
         $layananTambahanRows = [];
@@ -681,9 +682,7 @@ class PembagianPendapatanForm
                 continue;
             }
 
-            $pihak = $layanan->pihakPenerima;
-
-            if (! $pihak) {
+            if ($layanan->pihakPenerimas->isEmpty()) {
                 Notification::make()
                     ->warning()
                     ->title('Pihak penerima belum tersedia')
@@ -696,15 +695,17 @@ class PembagianPendapatanForm
                 return;
             }
 
-            $layananTambahanRows[] = [
-                'id_layanan_tambahan' => $tambahan->id_layanan_tambahan,
-                'id_layanan' => $layanan->id_layanan,
-                'id_pihak_penerima' => $pihak->id_pihak_penerima,
-                'nama_layanan' => $layanan->nama_layanan,
-                'nama_pihak_penerima' => $pihak->nama_pihak,
-                'jumlah' => $tambahan->jumlah,
-                'nominal_bagian' => null,
-            ];
+            foreach ($layanan->pihakPenerimas as $pihak) {
+                $layananTambahanRows[] = [
+                    'id_layanan_tambahan' => $tambahan->id_layanan_tambahan,
+                    'id_layanan' => $layanan->id_layanan,
+                    'id_pihak_penerima' => $pihak->id_pihak_penerima,
+                    'nama_layanan' => $layanan->nama_layanan,
+                    'nama_pihak_penerima' => $pihak->nama_pihak,
+                    'jumlah' => $tambahan->jumlah,
+                    'nominal_bagian' => null,
+                ];
+            }
         }
 
         $totalDibayar = (float) $pemesanan->pembayarans

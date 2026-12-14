@@ -16,7 +16,7 @@ class LayananInfolist
                 TextEntry::make('nama_layanan')
                     ->label('Nama Layanan'),
 
-                TextEntry::make('pihakPenerima.nama_pihak')
+                TextEntry::make('pihakPenerimas.nama_pihak')
                     ->label('Pihak Penerima'),
             ]);
     }
