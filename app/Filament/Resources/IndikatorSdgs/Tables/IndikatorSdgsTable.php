@@ -18,7 +18,7 @@ class IndikatorSdgsTable
             ->columns([
                 TextColumn::make('id_indikator')
                     ->label('ID')
-                    ->sortable(),
+                    ->rowIndex(),
 
                 TextColumn::make('nama_indikator')
                     ->label('Nama Indikator')
