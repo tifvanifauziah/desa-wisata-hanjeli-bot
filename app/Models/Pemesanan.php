@@ -2,15 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\PengukuranSdgService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\Wisatawan;
-use App\Models\JadwalKunjungan;
-use App\Models\PaketWisata;
-use App\Models\Pembayaran;
-use App\Models\LayananTambahan;
 
 class Pemesanan extends Model
 {
@@ -35,6 +31,85 @@ class Pemesanan extends Model
         'tanggal_pesan' => 'date',
         'total_biaya' => 'decimal:2',
     ];
+
+    protected array $tanggalSdgLama = [];
+
+    protected function tanggalJadwalSdg(): array
+    {
+        return $this->jadwals()
+            ->pluck('jadwal_kunjungan.tanggal')
+            ->filter()
+            ->map(fn ($tanggal) => (string) $tanggal)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    protected function tanggalPembayaranSdg(): array
+    {
+        return $this->pembayarans()
+            ->whereNotNull('tanggal_bayar')
+            ->pluck('tanggal_bayar')
+            ->map(fn ($tanggal) => \Carbon\Carbon::parse($tanggal)->toDateString())
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    protected function perbaruiSdg(
+        array $tanggalJadwal,
+        array $tanggalPembayaran = []
+    ): void {
+        $service = app(PengukuranSdgService::class);
+
+        foreach (array_unique($tanggalJadwal) as $tanggal) {
+            $service->perbaruiIndikatorPemesananUntukTanggal($tanggal);
+        }
+
+        foreach (array_unique($tanggalPembayaran) as $tanggal) {
+            $service->perbaruiIndikatorTransaksiUntukTanggal($tanggal);
+        }
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (Pemesanan $pemesanan) {
+            $pemesanan->perbaruiSdg(
+                $pemesanan->tanggalJadwalSdg(),
+                $pemesanan->tanggalPembayaranSdg()
+            );
+        });
+
+        static::updating(function (Pemesanan $pemesanan) {
+            $pemesanan->tanggalSdgLama = array_merge(
+                $pemesanan->tanggalJadwalSdg(),
+                $pemesanan->tanggalPembayaranSdg()
+            );
+        });
+
+        static::updated(function (Pemesanan $pemesanan) {
+            $pemesanan->perbaruiSdg(
+                array_merge(
+                    $pemesanan->tanggalSdgLama,
+                    $pemesanan->tanggalJadwalSdg()
+                ),
+                $pemesanan->tanggalPembayaranSdg()
+            );
+        });
+
+        static::deleting(function (Pemesanan $pemesanan) {
+            $pemesanan->tanggalSdgLama = array_merge(
+                $pemesanan->tanggalJadwalSdg(),
+                $pemesanan->tanggalPembayaranSdg()
+            );
+        });
+
+        static::deleted(function (Pemesanan $pemesanan) {
+            $pemesanan->perbaruiSdg(
+                $pemesanan->tanggalSdgLama
+            );
+        });
+    }
 
     public function wisatawan(): BelongsTo
     {
@@ -75,7 +150,6 @@ class Pemesanan extends Model
         );
     }
 
-    // Relasi lama tetap dipertahankan.
     public function pembayaran(): HasOne
     {
         return $this->hasOne(
@@ -85,7 +159,6 @@ class Pemesanan extends Model
         );
     }
 
-    // Relasi untuk mengambil banyak pembayaran.
     public function pembayarans(): HasMany
     {
         return $this->hasMany(
@@ -104,26 +177,31 @@ class Pemesanan extends Model
         );
     }
 
-    // Menghitung total harga paket.
+    public function detailWisatawanTambahan(): HasMany
+    {
+        return $this->hasMany(
+            DetailWisatawanTambahan::class,
+            'id_pemesanan',
+            'id_pemesanan'
+        );
+    }
+
     public function getTotalHargaPaketAttribute(): float
     {
         return (float) ($this->paketWisata?->harga ?? 0)
             * (int) $this->jumlah_wisatawan;
     }
 
-    // Menghitung total layanan tambahan.
     public function getTotalLayananAttribute(): float
     {
         return (float) $this->layananTambahan()->sum('subtotal');
     }
 
-    // Menghitung total seluruh tagihan.
     public function getTotalTagihanAttribute(): float
     {
         return $this->total_harga_paket + $this->total_layanan;
     }
 
-    // Menghitung jumlah pembayaran yang sudah diverifikasi.
     public function getTotalTerbayarAttribute(): float
     {
         return (float) $this->pembayarans()
@@ -131,7 +209,6 @@ class Pemesanan extends Model
             ->sum('nominal');
     }
 
-    // Menghitung sisa tagihan.
     public function getSisaTagihanAttribute(): float
     {
         return max(

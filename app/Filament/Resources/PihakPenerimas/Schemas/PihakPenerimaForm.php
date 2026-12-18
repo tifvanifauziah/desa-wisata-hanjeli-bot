@@ -11,7 +11,6 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Illuminate\Validation\Rule;
 
 class PihakPenerimaForm
 {
@@ -33,45 +32,24 @@ class PihakPenerimaForm
 
             // ==========================================
             // JENIS PIHAK
-            // 1 JENIS PIHAK = 1 PIHAK PENERIMA
+            // SATU JENIS PIHAK BISA DIMILIKI BANYAK ORANG
             // ==========================================
             Select::make('jenis_pihak')
                 ->label('Jenis Pihak')
 
-                // HANYA MENAMPILKAN JENIS YANG BELUM DIGUNAKAN
-                ->options(function (?PihakPenerima $record) {
-
-                    $jenisTerpakai = PihakPenerima::query()
-                        ->when(
-                            $record,
-                            fn ($query) => $query->where(
-                                'id_pihak_penerima',
-                                '!=',
-                                $record->id_pihak_penerima
-                            )
-                        )
-                        ->pluck('jenis_pihak')
-                        ->toArray();
-
-                    return JenisPihak::query()
-                        ->whereNotIn(
-                            'id_jenis_pihak',
-                            $jenisTerpakai
-                        )
+                // MENAMPILKAN SEMUA JENIS PIHAK
+                ->options(
+                    fn () => JenisPihak::query()
                         ->orderBy('nama_jenis_pihak')
                         ->pluck(
                             'nama_jenis_pihak',
                             'id_jenis_pihak'
                         )
-                        ->toArray();
-                })
+                        ->toArray()
+                )
 
                 ->required()
                 ->placeholder('Pilih jenis pihak')
-
-                ->noOptionsMessage(
-                    'Semua jenis pihak sudah digunakan.'
-                )
 
                 ->searchPrompt(
                     'Ketik untuk mencari jenis pihak'
@@ -81,21 +59,7 @@ class PihakPenerimaForm
                     'Jenis pihak tidak ditemukan.'
                 )
 
-                // VALIDASI JENIS PIHAK DUPLIKAT
-                ->rules(fn (?PihakPenerima $record) => [
-                    Rule::unique(
-                        'pihak_penerima',
-                        'jenis_pihak'
-                    )->ignore(
-                        $record?->id_pihak_penerima,
-                        'id_pihak_penerima'
-                    ),
-                ])
-
-                // PESAN VALIDASI BAHASA INDONESIA
                 ->validationMessages([
-                    'unique' => 'Jenis pihak ini sudah digunakan oleh pihak penerima lain.',
-                    'in' => 'Jenis pihak ini sudah digunakan. Silakan pilih jenis pihak yang lain.',
                     'exists' => 'Jenis pihak yang dipilih tidak ditemukan.',
                     'required' => 'Jenis pihak wajib dipilih.',
                 ])

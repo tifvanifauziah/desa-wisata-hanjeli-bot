@@ -33,7 +33,7 @@ class MitrasTable
             ->columns([
 
                 TextColumn::make('id_mitra')
-                    ->label('ID Mitra')
+                    ->label('No.')
                     ->rowIndex(),
 
                 TextColumn::make('nama_mitra')

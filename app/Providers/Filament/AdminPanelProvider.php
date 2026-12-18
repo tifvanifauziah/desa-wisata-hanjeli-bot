@@ -91,11 +91,145 @@ class AdminPanelProvider extends PanelProvider
                         .fi-sidebar-header,
                         .fi-sidebar-nav {
                             background: linear-gradient(
-                                180deg,
-                                #2D9186 0%,
-                                #278A7F 45%,
-                                #20776F 100%
+                                160deg,
+                                #6F9F45 0%,
+                                #278F91 38%,
+                                #16859A 68%,
+                                #57418A 100%
                             ) !important;
+                        }
+
+
+                        /* =====================================
+                           SIDEBAR LEBIH COMPACT
+                        ===================================== */
+
+                        @media (min-width: 1024px) {
+                            .fi-layout {
+                                --sidebar-width: 280px !important;
+                            }
+
+                            .fi-sidebar {
+                                width: 280px !important;
+                                min-width: 280px !important;
+                            }
+                        }
+
+                        /* Ukuran judul grup menu dan tampil satu baris */
+                        .fi-sidebar-group-label {
+                            font-size: 13px !important;
+                            line-height: 1.2rem !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* Jarak antar grup menu dibuat lebih rapat */
+                        .fi-sidebar-group {
+                            margin-top: 0 !important;
+                            margin-bottom: 0 !important;
+                            padding-top: 0 !important;
+                            padding-bottom: 0 !important;
+                        }
+
+                        .fi-sidebar-group + .fi-sidebar-group {
+                            margin-top: 0 !important;
+                        }
+
+                        /* Kurangi ruang kosong di sekitar judul grup */
+                        .fi-sidebar-group-button {
+                            min-height: 34px !important;
+                            padding-top: 5px !important;
+                            padding-bottom: 5px !important;
+                        }
+
+                        /* Rapatkan jarak daftar item dalam setiap grup */
+                        .fi-sidebar-group-items {
+                            margin-top: 2px !important;
+                            gap: 2px !important;
+                        }
+
+                        /* Ukuran tulisan menu */
+                        .fi-sidebar-item-label {
+                            font-size: 13px !important;
+                            line-height: 1.25rem !important;
+                        }
+
+                        /* Ukuran ikon menu */
+                        .fi-sidebar-item-icon {
+                            width: 18px !important;
+                            height: 18px !important;
+                        }
+
+                        /* Tinggi dan padding setiap menu */
+                        .fi-sidebar-item-button {
+                            min-height: 36px !important;
+                            padding: 6px 10px !important;
+                        }
+
+                        /* =====================================
+                           RAPATKAN SEMUA JARAK SIDEBAR
+                        ===================================== */
+
+                        /* Jarak vertikal antar grup menu Filament */
+                        .fi-sidebar-nav-groups {
+                            display: flex !important;
+                            flex-direction: column !important;
+                            gap: 8px !important;
+                            padding-top: 6px !important;
+                            padding-bottom: 6px !important;
+                        }
+
+                        .fi-sidebar-nav-groups > li,
+                        .fi-sidebar-group {
+                            margin-block: 0 !important;
+                            padding-block: 0 !important;
+                            gap: 0 !important;
+                        }
+
+                        /* Jarak antara Dashboard dan grup pertama */
+                        .fi-sidebar-nav > *,
+                        .fi-sidebar-nav-groups > * {
+                            margin-block: 0 !important;
+                        }
+
+                        /* Jarak judul grup ke item pertama */
+                        .fi-sidebar-group-button {
+                            margin: 0 !important;
+                            min-height: 32px !important;
+                            padding-top: 3px !important;
+                            padding-bottom: 3px !important;
+                        }
+
+                        .fi-sidebar-group-items {
+                            margin-top: 0 !important;
+                            padding-top: 0 !important;
+                            gap: 1px !important;
+                        }
+
+                        /* Jarak antar menu di dalam grup */
+                        .fi-sidebar-item {
+                            margin: 0 !important;
+                            padding: 0 !important;
+                        }
+
+                        .fi-sidebar-item-button {
+                            min-height: 34px !important;
+                            padding-top: 4px !important;
+                            padding-bottom: 4px !important;
+                        }
+
+                        .fi-sidebar-nav {
+                            gap: 0 !important;
+                            padding-top: 0 !important;
+                        }
+
+                        /* Beri ruang antara header/logo dan menu Dashboard */
+                        .fi-sidebar-nav > *:first-child {
+                            margin-top: 12px !important;
+                        }
+
+                        /* Tambahan ruang atas untuk area navigasi */
+                        .fi-sidebar-nav {
+                            padding-top: 4px !important;
                         }
 
                         /* JUDUL GRUP MENU */
@@ -536,28 +670,7 @@ class AdminPanelProvider extends PanelProvider
                         }
 
                         /* =====================================
-                           WATERMARK LOGO
-                        ===================================== */
-
-                        .fi-main::before {
-                            content: "";
-                            position: absolute;
-                            width: 500px;
-                            height: 550px;
-                            top: 50%;
-                            left: 50%;
-                            transform: translate(-50%, -50%);
-                            background-image: url("/images/logoSiaga5.png");
-                            background-repeat: no-repeat;
-                            background-position: center;
-                            background-size: cover;
-                            opacity: 0.25;
-                            z-index: 0;
-                            pointer-events: none;
-                        }
-
-                        /* =====================================
-                           KONTEN DI ATAS WATERMARK
+                           KONTEN UTAMA
                         ===================================== */
 
                         .fi-main > * {
@@ -573,6 +686,256 @@ class AdminPanelProvider extends PanelProvider
                         .fi-page,
                         .fi-page-content {
                             background-color: transparent !important;
+                        }
+
+
+
+                        /* =====================================
+                           PEMBAGIAN PENDAPATAN - REPEATER
+                        ===================================== */
+
+                        /* Card layanan: hijau muda */
+                        .fi-page .fi-fo-repeater-item:has(> .fi-fo-repeater > .fi-fo-repeater-items) {
+                            background: #F0F7F2 !important;
+                            border: 1px solid #C9DDCE !important;
+                            border-radius: 14px !important;
+                            padding: 14px !important;
+                            box-shadow: 0 2px 5px rgba(45, 100, 65, 0.05) !important;
+                        }
+
+                        /* Card penerima: putih dengan border lembut */
+                        .fi-page .fi-fo-repeater .fi-fo-repeater-item {
+                            background: #FFFFFF !important;
+                            border: 1px solid #DCE8DF !important;
+                            border-radius: 10px !important;
+                            box-shadow: none !important;
+                            margin-bottom: 10px !important;
+                        }
+
+                        /* Area daftar penerima */
+                        .fi-page .fi-fo-repeater .fi-fo-repeater {
+                            background: #EAF3ED !important;
+                            border: 1px solid #D5E5DA !important;
+                            border-radius: 12px !important;
+                            padding: 12px !important;
+                        }
+
+                        /* Jarak antar item repeater */
+                        .fi-page .fi-fo-repeater-items {
+                            gap: 16px !important;
+                        }
+
+                        /* Label input */
+                        .fi-page .fi-fo-repeater-item label {
+                            color: #315B45 !important;
+                            font-weight: 600 !important;
+                        }
+
+                        /* Tombol tambah penerima */
+                        .fi-page .fi-fo-repeater .fi-fo-repeater-add {
+                            color: #267A55 !important;
+                            font-weight: 600 !important;
+                        }
+
+                        /* Input */
+                        .fi-page .fi-fo-repeater-item input,
+                        .fi-page .fi-fo-repeater-item .fi-select-input {
+                            border-radius: 8px !important;
+                        }
+
+
+
+                        /* =====================================
+                           TEMA KONTEN GRADASI WARNA LOGO HANJELI
+                        ===================================== */
+
+                        /* BACKGROUND BELAKANG HALAMAN: GRADASI HANJELI */
+                        html,
+                        body,
+                        .fi-body,
+                        .fi-layout {
+                            background: linear-gradient(
+                                120deg,
+                                #EDF5E5 0%,
+                                #E5F1EC 38%,
+                                #E1EFF0 68%,
+                                #EEE8F5 100%
+                            ) fixed !important;
+                        }
+
+                        /* Area utama di belakang breadcrumb, judul, dan tabel */
+                        .fi-main,
+                        .fi-main-ctn {
+                            background: linear-gradient(
+                                120deg,
+                                #EDF5E5 0%,
+                                #E5F1EC 38%,
+                                #E1EFF0 68%,
+                                #EEE8F5 100%
+                            ) !important;
+                        }
+
+                        /* Isi halaman transparan agar gradasi belakang terlihat */
+                        .fi-page,
+                        .fi-page-content {
+                            background: transparent !important;
+                        }
+
+                        /* Permukaan tabel dan kartu */
+                        .fi-ta-ctn,
+                        .fi-section,
+                        .fi-wi-stats-overview-stat,
+                        .fi-wi-chart > div {
+                            border: 1px solid #DCE5E4 !important;
+                            box-shadow: 0 3px 12px rgba(42, 91, 105, 0.07) !important;
+                        }
+
+                        /* Header tabel memakai gradasi hijau, teal, biru, dan ungu logo */
+                        .pemesanan-table thead,
+                        .pemesanan-table thead tr,
+                        .pemesanan-table thead th,
+                        .pemesanan-table .fi-ta-header-cell,
+                        .users-table thead,
+                        .users-table thead tr,
+                        .users-table thead th,
+                        .users-table .fi-ta-header-cell,
+                        .pihak-penerima-table thead,
+                        .pihak-penerima-table thead tr,
+                        .pihak-penerima-table thead th,
+                        .pihak-penerima-table .fi-ta-header-cell,
+                        .paket-wisata-table thead,
+                        .paket-wisata-table thead tr,
+                        .paket-wisata-table thead th,
+                        .paket-wisata-table .fi-ta-header-cell,
+                        .layanan-table thead,
+                        .layanan-table thead tr,
+                        .layanan-table thead th,
+                        .layanan-table .fi-ta-header-cell,
+                        .indikator-sdgs-table thead,
+                        .indikator-sdgs-table thead tr,
+                        .indikator-sdgs-table thead th,
+                        .indikator-sdgs-table .fi-ta-header-cell,
+                        .rekening-table thead,
+                        .rekening-table thead tr,
+                        .rekening-table thead th,
+                        .rekening-table .fi-ta-header-cell,
+                        .jadwal-kunjungan-table thead,
+                        .jadwal-kunjungan-table thead tr,
+                        .jadwal-kunjungan-table thead th,
+                        .jadwal-kunjungan-table .fi-ta-header-cell,
+                        .wisatawan-table thead,
+                        .wisatawan-table thead tr,
+                        .wisatawan-table thead th,
+                        .wisatawan-table .fi-ta-header-cell,
+                        .pengukuran-sdgs-table thead,
+                        .pengukuran-sdgs-table thead tr,
+                        .pengukuran-sdgs-table thead th,
+                        .pengukuran-sdgs-table .fi-ta-header-cell,
+                        :is(.pembayaran-table, .pembagian-pendapatan-table) thead,
+                        :is(.pembayaran-table, .pembagian-pendapatan-table) thead tr,
+                        :is(.pembayaran-table, .pembagian-pendapatan-table) thead th,
+                        :is(.pembayaran-table, .pembagian-pendapatan-table) .fi-ta-header-cell {
+                            background: #278A7F !important;
+                            background-image: none !important;
+                            border-color: #20776F !important;
+                        }
+
+                        /* Baris tabel putih dengan selang-seling warna lembut */
+                        .pemesanan-table .fi-ta-row,
+                        .users-table .fi-ta-row,
+                        .pihak-penerima-table .fi-ta-row,
+                        .paket-wisata-table .fi-ta-row,
+                        .layanan-table .fi-ta-row,
+                        .indikator-sdgs-table .fi-ta-row,
+                        .rekening-table .fi-ta-row,
+                        .jadwal-kunjungan-table .fi-ta-row,
+                        .wisatawan-table .fi-ta-row,
+                        .pengukuran-sdgs-table .fi-ta-row,
+                        :is(.pembayaran-table, .pembagian-pendapatan-table) .fi-ta-row {
+                            background: rgba(255, 255, 255, 0.94) !important;
+                            transition: background 0.2s ease, box-shadow 0.2s ease !important;
+                        }
+
+                        .pemesanan-table .fi-ta-row:nth-child(even),
+                        .users-table .fi-ta-row:nth-child(even),
+                        .pihak-penerima-table .fi-ta-row:nth-child(even),
+                        .paket-wisata-table .fi-ta-row:nth-child(even),
+                        .layanan-table .fi-ta-row:nth-child(even),
+                        .indikator-sdgs-table .fi-ta-row:nth-child(even),
+                        .rekening-table .fi-ta-row:nth-child(even),
+                        .jadwal-kunjungan-table .fi-ta-row:nth-child(even),
+                        .wisatawan-table .fi-ta-row:nth-child(even),
+                        .pengukuran-sdgs-table .fi-ta-row:nth-child(even),
+                        :is(.pembayaran-table, .pembagian-pendapatan-table) .fi-ta-row:nth-child(even) {
+                            background: linear-gradient(90deg, #F1F7EB 0%, #EFF7F7 58%, #F4F0F8 100%) !important;
+                        }
+
+                        .pemesanan-table .fi-ta-row:hover,
+                        .users-table .fi-ta-row:hover,
+                        .pihak-penerima-table .fi-ta-row:hover,
+                        .paket-wisata-table .fi-ta-row:hover,
+                        .layanan-table .fi-ta-row:hover,
+                        .indikator-sdgs-table .fi-ta-row:hover,
+                        .rekening-table .fi-ta-row:hover,
+                        .jadwal-kunjungan-table .fi-ta-row:hover,
+                        .wisatawan-table .fi-ta-row:hover,
+                        .pengukuran-sdgs-table .fi-ta-row:hover,
+                        :is(.pembayaran-table, .pembagian-pendapatan-table) .fi-ta-row:hover {
+                            background: linear-gradient(90deg, #E5F0D9 0%, #DDF0EF 58%, #E9E1F2 100%) !important;
+                        }
+
+                        /* Tombol New: samakan hijau dengan tombol Download PDF */
+                        .fi-header-actions .fi-btn,
+                        .fi-page-header-actions .fi-btn,
+                        .fi-page-header-actions button,
+                        .fi-btn-color-primary,
+                        .fi-btn.fi-color-primary,
+                        button.fi-btn-color-primary {
+                            background-color: #00D879 !important;
+                            background-image: none !important;
+                            border-color: #00D879 !important;
+                            color: #075B3A !important;
+                            box-shadow: none !important;
+                        }
+
+                        .fi-header-actions .fi-btn:hover,
+                        .fi-page-header-actions .fi-btn:hover,
+                        .fi-page-header-actions button:hover,
+                        .fi-btn-color-primary:hover,
+                        .fi-btn.fi-color-primary:hover {
+                            background-color: #00C96F !important;
+                            background-image: none !important;
+                            border-color: #00C96F !important;
+                            color: #064B31 !important;
+                            filter: none !important;
+                        }
+
+                        /* Border dan garis pemisah bernuansa teal */
+                        .fi-ta-cell {
+                            border-color: #DCE7E4 !important;
+                        }
+
+                        /* Card repeater tetap terang agar form mudah dibaca */
+                        .fi-page .fi-fo-repeater-item {
+                            border-color: #D7E4E2 !important;
+                        }
+
+                        /* Hilangkan watermark/logo besar di belakang konten halaman */
+                        .fi-main::before,
+                        .fi-main::after {
+                            content: none !important;
+                            display: none !important;
+                            background-image: none !important;
+                        }
+
+                        .fi-main {
+                            background-image: linear-gradient(
+                                120deg,
+                                #EDF5E5 0%,
+                                #E5F1EC 38%,
+                                #E1EFF0 68%,
+                                #EEE8F5 100%
+                            ) !important;
                         }
 
                     </style>

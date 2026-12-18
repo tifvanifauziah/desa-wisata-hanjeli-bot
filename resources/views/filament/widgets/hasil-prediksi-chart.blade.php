@@ -95,7 +95,8 @@
         }
 
         .prediksi-card:hover {
-            transform: translateY(-2px);
+            /* Jangan gunakan transform pada parent tooltip position: fixed. */
+            transform: none;
             box-shadow:
                 0 5px 13px rgba(25, 64, 43, .045),
                 0 13px 28px rgba(25, 64, 43, .07);
@@ -623,6 +624,7 @@
                         mode: 'semua',
                         tooltip: {
                             show: false,
+                            pinned: false,
                             text: '',
                             x: 0,
                             y: 0
@@ -676,7 +678,7 @@
 
                         <button
                             type="button"
-                            @click="mode = 'aktual'; tooltip.show = false"
+                            @click="mode = 'aktual'; tooltip.show = false; tooltip.pinned = false"
                             :class="mode === 'aktual' ? 'aktif-aktual' : ''"
                             class="prediksi-btn"
                         >
@@ -685,7 +687,7 @@
 
                         <button
                             type="button"
-                            @click="mode = 'ai'; tooltip.show = false"
+                            @click="mode = 'ai'; tooltip.show = false; tooltip.pinned = false"
                             :class="mode === 'ai' ? 'aktif-ai' : ''"
                             class="prediksi-btn"
                         >
@@ -694,7 +696,7 @@
 
                         <button
                             type="button"
-                            @click="mode = 'semua'; tooltip.show = false"
+                            @click="mode = 'semua'; tooltip.show = false; tooltip.pinned = false"
                             :class="mode === 'semua' ? 'aktif-semua' : ''"
                             class="prediksi-btn"
                         >
@@ -714,6 +716,7 @@
                                 preserveAspectRatio="xMidYMid meet"
                                 role="img"
                                 aria-label="Grafik pengukuran dan prediksi {{ $item['nama'] }}"
+                                x-on:click="tooltip.pinned = false; tooltip.show = false"
                             >
 
                                 {{-- GARIS BANTU --}}
@@ -779,16 +782,27 @@
                                             :opacity="mode === 'ai' ? 0 : 1"
                                             data-tooltip="{{ 'Pengukuran SDGs - ' . $point['periode'] . ': ' . number_format($point['aktual'], 0, ',', '.') }}"
                                             x-on:mouseenter="
-                                                tooltip.show = true;
+                                                if (!tooltip.pinned) {
+                                                    tooltip.show = true;
+                                                    tooltip.text = $el.dataset.tooltip;
+                                                    tooltip.x = $event.clientX + 12;
+                                                    tooltip.y = $event.clientY + 12;
+                                                }
+                                            "
+                                            x-on:mousemove="
+                                                if (!tooltip.pinned) {
+                                                    tooltip.x = $event.clientX + 12;
+                                                    tooltip.y = $event.clientY + 12;
+                                                }
+                                            "
+                                            x-on:mouseleave="if (!tooltip.pinned) tooltip.show = false"
+                                            x-on:click.stop="
                                                 tooltip.text = $el.dataset.tooltip;
                                                 tooltip.x = $event.clientX + 12;
                                                 tooltip.y = $event.clientY + 12;
+                                                tooltip.pinned = true;
+                                                tooltip.show = true;
                                             "
-                                            x-on:mousemove="
-                                                tooltip.x = $event.clientX + 12;
-                                                tooltip.y = $event.clientY + 12;
-                                            "
-                                            x-on:mouseleave="tooltip.show = false"
                                         />
 
                                     @endif
@@ -807,16 +821,27 @@
                                             :opacity="mode === 'aktual' ? 0 : 1"
                                             data-tooltip="{{ 'Prediksi Gemini AI - ' . $point['periode'] . ': ' . number_format($point['prediksi'], 0, ',', '.') }}"
                                             x-on:mouseenter="
-                                                tooltip.show = true;
+                                                if (!tooltip.pinned) {
+                                                    tooltip.show = true;
+                                                    tooltip.text = $el.dataset.tooltip;
+                                                    tooltip.x = $event.clientX + 12;
+                                                    tooltip.y = $event.clientY + 12;
+                                                }
+                                            "
+                                            x-on:mousemove="
+                                                if (!tooltip.pinned) {
+                                                    tooltip.x = $event.clientX + 12;
+                                                    tooltip.y = $event.clientY + 12;
+                                                }
+                                            "
+                                            x-on:mouseleave="if (!tooltip.pinned) tooltip.show = false"
+                                            x-on:click.stop="
                                                 tooltip.text = $el.dataset.tooltip;
                                                 tooltip.x = $event.clientX + 12;
                                                 tooltip.y = $event.clientY + 12;
+                                                tooltip.pinned = true;
+                                                tooltip.show = true;
                                             "
-                                            x-on:mousemove="
-                                                tooltip.x = $event.clientX + 12;
-                                                tooltip.y = $event.clientY + 12;
-                                            "
-                                            x-on:mouseleave="tooltip.show = false"
                                         />
 
                                     @endif

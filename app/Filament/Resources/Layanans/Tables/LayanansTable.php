@@ -17,9 +17,8 @@ class LayanansTable
         return $table
             ->columns([
 
-
                 TextColumn::make('id_layanan')
-                    ->label('ID')
+                    ->label('No.')
                     ->rowIndex(),
 
                 TextColumn::make('nama_layanan')
@@ -57,15 +56,6 @@ class LayanansTable
                     ->searchable()
                     ->sortable()
                     ->badge(),
-
-                TextColumn::make('pihakPenerimas.nama_pihak')
-                    ->label('Pihak Penerima')
-                    ->searchable(),
-
-                TextColumn::make('pihakPenerimas.jenisPihak.nama_jenis_pihak')
-                    ->label('Jenis Pihak')
-                    ->badge()
-                    ->color('info'),
 
             ])
 

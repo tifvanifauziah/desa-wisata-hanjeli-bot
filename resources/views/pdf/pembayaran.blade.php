@@ -200,7 +200,7 @@
                 @endif
             </td>
             <td>
-                <div class="brand">SIAGa5 HUB</div>
+                <div class="brand">Finjeli Hub</div>
                 <div class="subtitle">
                     Sistem Informasi Administrasi dan Pengelolaan Desa Wisata
                 </div>
@@ -328,13 +328,13 @@
 
 <div class="note">
     <strong>Catatan:</strong>
-    Laporan ini dibuat secara otomatis melalui SIAGa5 HUB.
+    Laporan ini dibuat secara otomatis melalui Finjeli Hub.
     Data pembayaran ditampilkan berdasarkan transaksi yang tercatat
     di dalam sistem.
 </div>
 
 <div class="footer">
-    SIAGa5 HUB &mdash; Dokumen Laporan Pembayaran
+    Finjeli Hub &mdash; Dokumen Laporan Pembayaran
     <br>
     Dicetak pada {{ now()->translatedFormat('d F Y, H:i') }} WIB
 </div>

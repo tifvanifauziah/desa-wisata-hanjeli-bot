@@ -15,7 +15,6 @@ class Layanan extends Model
 
     protected $fillable = [
         'nama_layanan',
-        'id_pihak_penerima',
         'id_kategori_layanan',
         'harga',
         'id_satuan_harga',
@@ -25,15 +24,9 @@ class Layanan extends Model
         'harga' => 'decimal:2',
     ];
 
-    public function pihakPenerima(): BelongsTo
-    {
-        return $this->belongsTo(
-            PihakPenerima::class,
-            'id_pihak_penerima',
-            'id_pihak_penerima'
-        );
-    }
-
+    /**
+     * Relasi banyak pihak penerima untuk satu layanan.
+     */
     public function pihakPenerimas(): BelongsToMany
     {
         return $this->belongsToMany(
@@ -54,6 +47,7 @@ class Layanan extends Model
             'id_kategori_layanan'
         );
     }
+
     public function satuanHarga(): BelongsTo
     {
         return $this->belongsTo(
@@ -62,7 +56,6 @@ class Layanan extends Model
             'id_satuan_harga'
         );
     }
-
 
     public function detailPaketWisata(): HasMany
     {

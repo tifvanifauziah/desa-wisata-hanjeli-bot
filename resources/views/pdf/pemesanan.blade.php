@@ -231,7 +231,7 @@
                 @endif
             </td>
             <td>
-                <div class="brand">SIAga5 Hub</div>
+                <div class="brand">Finjeli Hub</div>
                 <div class="subtitle">
                     Sistem Informasi Administrasi dan Pengelolaan Desa Wisata
                 </div>
@@ -410,14 +410,14 @@
 
 <div class="note">
     <strong>Catatan:</strong>
-    Laporan ini dibuat secara otomatis melalui SIAga5 Hub.
+    Laporan ini dibuat secara otomatis melalui Finjeli Hub.
     Data pemesanan ditampilkan berdasarkan transaksi yang tercatat
     di dalam sistem. Status kunjungan hanya berlaku untuk pemesanan
     yang telah selesai.
 </div>
 
 <div class="footer">
-    SIAga5 Hub &mdash; Dokumen Laporan Pemesanan
+    Finjeli Hub &mdash; Dokumen Laporan Pemesanan
     <br>
     Dicetak pada {{ now()->translatedFormat('d F Y, H:i') }} WIB
 </div>

@@ -25,6 +25,44 @@ class Mitra extends Model
         'periode_selesai' => 'date',
     ];
 
+    protected ?string $tanggalSdgLama = null;
+
+    protected static function booted(): void
+    {
+        static::created(function (Mitra $mitra) {
+            $mitra->perbaruiSdg($mitra->periode_mulai);
+        });
+
+        static::updating(function (Mitra $mitra) {
+            $mitra->tanggalSdgLama = $mitra->getOriginal('periode_mulai');
+        });
+
+        static::updated(function (Mitra $mitra) {
+            $mitra->perbaruiSdg($mitra->tanggalSdgLama);
+            $mitra->perbaruiSdg($mitra->periode_mulai);
+        });
+
+        static::deleting(function (Mitra $mitra) {
+            $mitra->tanggalSdgLama = $mitra->periode_mulai?->toDateString();
+        });
+
+        static::deleted(function (Mitra $mitra) {
+            $mitra->perbaruiSdg($mitra->tanggalSdgLama);
+        });
+    }
+
+    protected function perbaruiSdg($tanggal): void
+    {
+        if (!$tanggal) {
+            return;
+        }
+
+        app(PengukuranSdgService::class)
+            ->perbaruiPengukuranMitraUntukTanggal(
+                $tanggal
+            );
+    }
+
     public function jenisMitra(): BelongsTo
     {
         return $this->belongsTo(
@@ -32,23 +70,5 @@ class Mitra extends Model
             'id_jenis_mitra',
             'id_jenis_mitra'
         );
-    }
-
-    /**
-     * Memperbarui pengukuran SDGs secara otomatis
-     * ketika mitra baru ditambahkan.
-     */
-    protected static function booted(): void
-    {
-        static::created(function (Mitra $mitra) {
-            if (!$mitra->periode_mulai) {
-                return;
-            }
-
-            app(PengukuranSdgService::class)
-                ->perbaruiPengukuranMitraUntukTanggal(
-                    $mitra->periode_mulai->toDateString()
-                );
-        });
     }
 }

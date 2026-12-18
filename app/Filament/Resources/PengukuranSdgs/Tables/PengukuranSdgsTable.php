@@ -25,7 +25,7 @@ class PengukuranSdgsTable
 
                 // ID PENGUKURAN
                 TextColumn::make('id_pengukuran')
-                    ->label('ID Pengukuran')
+                    ->label('No.')
                     ->rowIndex(),
 
                 // INDIKATOR SDGs
@@ -138,14 +138,13 @@ class PengukuranSdgsTable
                         'tahunan' => 'Tahunan',
                     ]),
 
-                // FILTER TAHUN OTOMATIS
+                // FILTER TAHUN
                 Filter::make('tahun')
                     ->label('Tahun')
                     ->form([
                         TextInput::make('tahun')
                             ->label('Tahun')
                             ->numeric()
-                            ->default((int) now()->year)
                             ->placeholder('Masukkan tahun')
                             ->minValue(2000)
                             ->maxValue(2100),
@@ -174,7 +173,6 @@ class PengukuranSdgsTable
 
                 // EDIT
                 EditAction::make()
-                    ->label('Edit')
                     ->using(function ($record, array $data) {
 
                         $hasil = app(PengukuranSdgService::class)->hitung(
@@ -211,10 +209,11 @@ class PengukuranSdgsTable
                         ->label('Hapus Terpilih'),
                 ]),
             ])
+
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
             ->extraAttributes([
                 'class' => 'rekening-table',
             ]);
     }
-    }
+}

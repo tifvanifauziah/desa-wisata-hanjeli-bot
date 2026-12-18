@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -6,23 +7,27 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Kolom lama ini sudah digantikan oleh id_satuan dan tabel
-     * layanan_pihak_penerima, sehingga form tidak lagi mengisinya.
-     */
     public function up(): void
     {
-        Schema::table('indikator_sdgs', function (Blueprint $table) {
-            $table->string('satuan')->nullable()->change();
-        });
+        // Kolom satuan sudah digantikan oleh id_satuan.
+        // Jika masih ada pada database lama, ubah menjadi nullable.
+        if (Schema::hasColumn('indikator_sdgs', 'satuan')) {
+            Schema::table('indikator_sdgs', function (Blueprint $table) {
+                $table->string('satuan')->nullable()->change();
+            });
+        }
 
-        Schema::table('layanan', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_pihak_penerima')->nullable()->change();
-        });
+        // Membuat relasi pihak penerima menjadi nullable.
+        if (Schema::hasColumn('layanan', 'id_pihak_penerima')) {
+            Schema::table('layanan', function (Blueprint $table) {
+                $table->unsignedBigInteger('id_pihak_penerima')->nullable()->change();
+            });
+        }
     }
 
     public function down(): void
     {
-        // Dibiarkan nullable: data baru dapat berisi NULL pada kolom ini.
+        // Tidak mengembalikan kolom menjadi NOT NULL
+        // untuk menghindari masalah pada data yang sudah ada.
     }
 };

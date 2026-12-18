@@ -129,7 +129,7 @@ class PaketWisatasTable
             ->columns([
 
                 TextColumn::make('id_paket')
-                    ->label('ID Paket')
+                    ->label('No.')
                     ->rowIndex(),
 
                 TextColumn::make('nama_paket')

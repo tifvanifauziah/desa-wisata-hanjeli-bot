@@ -3,14 +3,12 @@
     <div class="siaga-brand-logo-wrapper">
         <img
             src="{{ asset('images/logoSiaga5.png') }}"
-            alt="Logo SIAga5 Hub"
-            class="siaga-brand-logo"
         >
     </div>
 
     <div class="siaga-brand-text">
         <h1 class="siaga-brand-title">
-            SIAga5 Hub
+            Finjeli Hub
         </h1>
 
         <p class="siaga-brand-subtitle">
@@ -33,15 +31,15 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 48px;
-        height: 48px;
+        width: 40px;
+        height: 40px;
         flex-shrink: 0;
     }
 
     .siaga-brand-logo {
         display: block;
-        width: 100%;
-        height: 100%;
+        width: 85%;
+        height: 85%;
         object-fit: contain;
     }
 

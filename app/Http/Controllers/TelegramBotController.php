@@ -42,17 +42,20 @@ class TelegramBotController extends Controller
                     'telegram_chat_id',
                     (string) $chatId
                 )->first();
-            if (!$wisatawan) {
+
+                if (!$wisatawan) {
                     $this->sendMessage(
                         $chatId,
                         'Data wisatawan belum terdaftar. Ketik /start untuk registrasi terlebih dahulu.'
                     );
                     return response()->json(['status' => 'ok']);
                 }
+
                 Cache::put($key, [
-                    'step' => 'nama_rombongan',
+                    'step' => 'jenis_kedatangan',
                     'id_wisatawan' => $wisatawan->id_wisatawan,
                     'nama_wisatawan' => $wisatawan->nama,
+                    'nama_rombongan' => null,
                 ], now()->addHours(24));
 
                 $this->sendMessage(
@@ -60,11 +63,72 @@ class TelegramBotController extends Controller
                     "💡 PETUNJUK PEMESANAN\n\n"
                     . "Ketik /batal jika ingin membatalkan proses pemesanan."
                 );
+
                 $this->sendMessage(
                     $chatId,
                     "📝 PEMESANAN WISATA HANJELI\n\n"
-                    . "Silakan masukkan nama rombongan Anda."
+                    . "Anda datang sebagai perorangan atau rombongan?",
+                    [
+                        'inline_keyboard' => [
+                            [[
+                                'text' => '👤 Perorangan',
+                                'callback_data' => 'jenis_kedatangan_perorangan',
+                            ]],
+                            [[
+                                'text' => '👥 Rombongan',
+                                'callback_data' => 'jenis_kedatangan_rombongan',
+                            ]],
+                        ],
+                    ]
                 );
+
+                return response()->json(['status' => 'ok']);
+            }
+
+            if (
+                $menu === 'jenis_kedatangan_perorangan' ||
+                $menu === 'jenis_kedatangan_rombongan'
+            ) {
+                $state = Cache::get($key);
+
+                if (!$state || ($state['step'] ?? '') !== 'jenis_kedatangan') {
+                    $this->sendMessage($chatId, 'Sesi pemesanan tidak ditemukan. Silakan mulai kembali.');
+                    return response()->json(['status' => 'ok']);
+                }
+
+                if ($menu === 'jenis_kedatangan_perorangan') {
+                    $state['jenis_kedatangan'] = 'Perorangan';
+                    $state['nama_rombongan'] = null;
+                    $state['jumlah_wisatawan'] = 1;
+                    $state['step'] = 'paket';
+
+                    Cache::put($key, $state, now()->addHours(24));
+
+                    $this->sendMessage(
+                        $chatId,
+                        "✅ Jenis kedatangan: Perorangan\n"
+                        . "Jumlah wisatawan otomatis 1 orang.\n\n"
+                        . "Silakan pilih paket wisata."
+                    );
+
+                    $this->sendPackageOptions(
+                        $chatId,
+                        'pilihpaket_',
+                        'SILAKAN PILIH PAKET WISATA'
+                    );
+                } else {
+                    $state['jenis_kedatangan'] = 'Rombongan';
+                    $state['nama_rombongan'] = null;
+                    $state['step'] = 'nama_rombongan';
+
+                    Cache::put($key, $state, now()->addHours(24));
+
+                    $this->sendMessage(
+                        $chatId,
+                        "👥 Silakan masukkan nama rombongan Anda."
+                    );
+                }
+
                 return response()->json(['status' => 'ok']);
             }
 
@@ -301,27 +365,33 @@ class TelegramBotController extends Controller
                 $harga = (float) $layanan->harga;
                 $isPerRombongan = mb_stripos($satuan, 'rombongan') !== false;
 
-                // Layanan dengan satuan per rombongan langsung ditambahkan satu kali.
-                // Bot hanya menanyakan jumlah orang untuk layanan bersatuan per orang.
-                if ($isPerRombongan) {
+                $jenisKedatangan = $state['jenis_kedatangan'] ?? 'Rombongan';
+
+                // Layanan per rombongan selalu dihitung satu kali.
+                // Untuk pemesanan perorangan, layanan per orang otomatis satu orang.
+                // Untuk rombongan, jumlah layanan per orang diminta dan divalidasi.
+                if ($isPerRombongan || $jenisKedatangan === 'Perorangan') {
                     $state['layanan_tambahan'] ??= [];
                     $state['layanan_tambahan'][(string) $layanan->id_layanan] = [
                         'jumlah' => 1,
                         'harga_satuan' => $harga,
                         'subtotal' => $harga,
-                        'satuan' => 'Per Rombongan',
+                        'satuan' => $isPerRombongan ? 'Per Rombongan' : 'Per Orang',
                     ];
 
                     unset($state['layanan_pending_id']);
                     $state['step'] = 'layanan_tambahan';
                     Cache::put($key, $state, now()->addHours(24));
 
+                    $keteranganSatuan = $isPerRombongan
+                        ? 'Per Rombongan'
+                        : 'Per Orang (1 orang)';
+
                     $this->sendMessage(
                         $chatId,
                         "✅ {$layanan->nama_layanan} berhasil ditambahkan.\n"
                             . "Harga: Rp" . number_format($harga, 0, ',', '.')
-                            . " / Per Rombongan\n"
-                            . "Biaya dihitung satu kali untuk seluruh rombongan."
+                            . " / {$keteranganSatuan}"
                     );
 
                     $this->sendAdditionalServiceOptions($chatId, $state);
@@ -337,7 +407,8 @@ class TelegramBotController extends Controller
                     "🛎️ Layanan dipilih: {$layanan->nama_layanan}\n"
                         . "Harga: Rp" . number_format($harga, 0, ',', '.')
                         . " / {$satuan}\n\n"
-                        . "Layanan ini ingin digunakan untuk berapa orang? Silakan masukkan jumlahnya."
+                        . "Layanan ini ingin digunakan untuk berapa orang?\n"
+                        . "Jumlah maksimal: {$state['jumlah_wisatawan']} orang."
                 );
                 return response()->json(['status' => 'ok']);
             }
@@ -367,7 +438,7 @@ class TelegramBotController extends Controller
 
                 $reply = "🌾 KONFIRMASI PEMESANAN\n\n"
                     . "👤 Nama Pemesan: {$state['nama_wisatawan']}\n"
-                    . "👥 Nama Rombongan: {$state['nama_rombongan']}\n"
+                    . "👥 Nama Rombongan: " . (!empty($state['nama_rombongan']) ? $state['nama_rombongan'] : '-') . "\n"
                     . "👥 Jumlah Wisatawan: {$state['jumlah_wisatawan']} pax\n"
                     . "🎒 Paket: {$state['nama_paket']}\n"
                     . "📅 Tanggal Kunjungan: {$state['tanggal_kunjungan']}\n\n"
@@ -489,7 +560,9 @@ class TelegramBotController extends Controller
 
                         $pemesanan = Pemesanan::create([
                             'id_wisatawan' => $wisatawan->id_wisatawan,
-                            'nama_rombongan' => $state['nama_rombongan'],
+                            'nama_rombongan' => !empty($state['nama_rombongan'])
+                                ? $state['nama_rombongan']
+                                : null,
                             'id_jadwal' => $jadwals->first()->id_jadwal,
                             'id_paket' => $paket->id_paket,
                             'tanggal_pesan' => today(),
@@ -1086,6 +1159,18 @@ if ($wisatawan) {
             }
 
             $jumlah = (int) $text;
+            $maksimalWisatawan = (int) ($state['jumlah_wisatawan'] ?? 0);
+
+            if ($jumlah > $maksimalWisatawan) {
+                $this->sendMessage(
+                    $chatId,
+                    "❌ Jumlah layanan tidak boleh melebihi jumlah wisatawan.\n"
+                    . "Jumlah wisatawan terdaftar: {$maksimalWisatawan} orang.\n"
+                    . "Silakan masukkan jumlah antara 1 sampai {$maksimalWisatawan}."
+                );
+                return response()->json(['status' => 'ok']);
+            }
+
             $harga = (float) $layanan->harga;
             $state['layanan_tambahan'] ??= [];
             $state['layanan_tambahan'][(string) $idLayanan] = [
@@ -1460,17 +1545,31 @@ private function sendAdditionalServiceOptions($chatId, array $state)
     $layanans = Layanan::with('satuanHarga')
         ->whereIn('id_satuan_harga', [1, 2])
         ->orderBy('nama_layanan')
-        ->get();
+        ->get()
+        ->filter(function ($layanan) use ($state) {
+            $satuan = trim($layanan->satuanHarga->nama_satuan ?? '');
+            $isPerRombongan = mb_stripos($satuan, 'rombongan') !== false;
+            $isPerOrang = mb_stripos($satuan, 'orang') !== false && !$isPerRombongan;
+
+            if (($state['jenis_kedatangan'] ?? 'Rombongan') === 'Perorangan') {
+                return $isPerOrang;
+            }
+
+            // Rombongan dapat memilih layanan per orang maupun per rombongan.
+            return $isPerOrang || $isPerRombongan;
+        });
 
     $reply = "🛎️ PILIH LAYANAN TAMBAHAN\n\n";
-    $reply .= "Anda dapat memilih layanan tambahan berikut "
-        . "jika diperlukan.\n\n";
+    $reply .= "Pilih layanan melalui tombol di bawah ini.\n";
+    $reply .= "Harga dan satuan sudah tercantum pada setiap tombol.\n\n";
 
     $buttons = [];
 
     foreach ($layanans as $layanan) {
-        $satuan = $layanan->satuanHarga->nama_satuan
-            ?? 'Satuan tidak diketahui';
+        $satuan = trim($layanan->satuanHarga->nama_satuan ?? 'Per Orang');
+        $satuanSingkat = mb_stripos($satuan, 'rombongan') !== false
+            ? 'Rombongan'
+            : 'Orang';
 
         $harga = number_format(
             (float) $layanan->harga,
@@ -1479,11 +1578,14 @@ private function sendAdditionalServiceOptions($chatId, array $state)
             '.'
         );
 
-        $reply .= "• {$layanan->nama_layanan}\n";
-        $reply .= "  Harga: Rp{$harga} / {$satuan}\n\n";
+        // Telegram membatasi teks tombol inline hingga 64 karakter.
+        $labelTombol = $layanan->nama_layanan
+            . ' - Rp' . $harga
+            . ' / ' . $satuanSingkat;
+        $labelTombol = mb_strimwidth($labelTombol, 0, 64, '…', 'UTF-8');
 
         $buttons[] = [[
-            'text' => 'Pilih ' . $layanan->nama_layanan,
+            'text' => $labelTombol,
             'callback_data' => 'pilihlayanan_' . $layanan->id_layanan,
         ]];
     }
@@ -1492,7 +1594,7 @@ private function sendAdditionalServiceOptions($chatId, array $state)
         $reply .= "Saat ini belum ada layanan tambahan tersedia.\n\n";
     }
 
-    $reply .= "Silakan pilih layanan atau lewati langkah ini.";
+    $reply .= "Silakan pilih layanan yang diperlukan, atau tekan Lewati.";
 
     $buttons[] = [[
         'text' => '✅ Selesai Memilih',
@@ -1794,12 +1896,82 @@ private static function sendETicket(
                 "🎟️ E-TICKET DESA WISATA HANJELI\n\n"
                 . "Kode Tiket: {$kodeTiket}\n"
                 . "Kode Pemesanan: #{$pemesanan->id_pemesanan}\n\n"
-                . "Simpan e-ticket ini dan tunjukkan kepada petugas saat kunjungan."
+                . "Simpan e-ticket ini dan tunjukkan kepada petugas saat kunjungan.\n\n"
+                . "Terima kasih telah melakukan pemesanan di Desa Wisata Hanjeli! 🌾\n"
+                . "Sampai jumpa pada kunjungan Anda."
+            ,
         ]
     );
 
-        return $response->successful()
+        $dokumenBerhasil = $response->successful()
             && $response->json('ok') === true;
+
+        if (! $dokumenBerhasil) {
+            return false;
+        }
+
+        // Setelah e-ticket terkirim, tampilkan kembali MENU UTAMA lengkap.
+        // Tombol-tombol menggunakan callback yang sama dengan menu utama bot.
+        $namaWisatawan = $pemesanan->wisatawan->nama ?: 'Wisatawan';
+        $pesanMenuUtama = "🌾 SELAMAT DATANG KEMBALI DI BOT DESA WISATA HANJELI!\n\n"
+            . "Halo, {$namaWisatawan}! Ada yang bisa saya bantu?\n\n"
+            . "Silakan pilih menu yang tersedia di bawah ini.";
+
+        $keyboardMenuUtama = [
+            'inline_keyboard' => [
+                [
+                    [
+                        'text' => 'ℹ️ Informasi Wisata',
+                        'callback_data' => 'informasi',
+                    ],
+                    [
+                        'text' => '📍 Lokasi & Rute',
+                        'callback_data' => 'lokasi',
+                    ],
+                ],
+                [
+                    [
+                        'text' => '📝 Pemesanan Wisata',
+                        'callback_data' => 'pemesanan',
+                    ],
+                    [
+                        'text' => '🎒 Informasi Paket',
+                        'callback_data' => 'informasi_paket',
+                    ],
+                ],
+                [
+                    [
+                        'text' => '📅 Cek Jadwal',
+                        'callback_data' => 'jadwal',
+                    ],
+                    [
+                        'text' => '📋 Riwayat Pesanan',
+                        'callback_data' => 'riwayat',
+                    ],
+                ],
+                [
+                    [
+                        'text' => '❓ Bantuan',
+                        'callback_data' => 'bantuan',
+                    ],
+                ],
+            ],
+        ];
+
+        Http::withOptions([
+            'force_ip_resolve' => 'v4',
+            'connect_timeout' => 15,
+            'timeout' => 30,
+        ])->post(
+            'https://api.telegram.org/bot' . $token . '/sendMessage',
+            [
+                'chat_id' => $chatId,
+                'text' => $pesanMenuUtama,
+                'reply_markup' => $keyboardMenuUtama,
+            ]
+        );
+
+        return true;
 
     } catch (\Throwable $e) {
 

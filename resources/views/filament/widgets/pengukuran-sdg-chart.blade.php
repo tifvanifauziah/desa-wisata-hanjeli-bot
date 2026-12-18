@@ -858,8 +858,9 @@
                                 preserveAspectRatio="xMidYMid meet"
                                 role="img"
                                 aria-label="Grafik {{ $item['nama'] }}"
-                                x-data="{ activePoint: null }"
+                                x-data="{ activePoint: null, pinnedPoint: null }"
                                 x-on:mouseleave="activePoint = null"
+                                x-on:click="pinnedPoint = null"
                             >
 
                                 {{-- GARIS BANTU --}}
@@ -927,6 +928,13 @@
 
                                     <g
                                         x-on:mouseenter="activePoint = {{ $pointIndex }}"
+                                        x-on:click.stop="
+                                            pinnedPoint = pinnedPoint === {{ $pointIndex }}
+                                                ? null
+                                                : {{ $pointIndex }};
+                                            activePoint = {{ $pointIndex }};
+                                        "
+                                        style="cursor: pointer;"
                                     >
 
                                         {{-- AREA HOVER --}}
@@ -952,7 +960,9 @@
 
                                         {{-- TOOLTIP --}}
                                         <g
-                                            x-show="activePoint === {{ $pointIndex }}"
+                                            x-show="pinnedPoint !== null
+                                                ? pinnedPoint === {{ $pointIndex }}
+                                                : activePoint === {{ $pointIndex }}"
                                             x-cloak
                                             style="pointer-events: none;"
                                         >

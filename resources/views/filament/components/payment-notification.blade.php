@@ -1,8 +1,36 @@
 @php
     $admin = auth()->user()?->isAdmin() ?? false;
 
+    // Susun nomor urut dari dataset yang sama dengan tabel Pembayaran:
+    // satu pembayaran per pemesanan, prioritaskan Menunggu Verifikasi.
+    $nomorUrutPembayaran = $admin
+        ? \App\Models\Pembayaran::query()
+            ->whereIn(
+                'id_pembayaran',
+                \App\Models\Pembayaran::query()
+                    ->selectRaw("
+                        COALESCE(
+                            MAX(
+                                CASE
+                                    WHEN status_pembayaran = 'Menunggu Verifikasi'
+                                    THEN id_pembayaran
+                                END
+                            ),
+                            MAX(id_pembayaran)
+                        )
+                    ")
+                    ->groupBy('id_pemesanan')
+            )
+            ->orderBy('id_pemesanan')
+            ->pluck('id_pembayaran')
+            ->values()
+            ->mapWithKeys(fn ($id, $index) => [$id => $index + 1])
+            ->all()
+        : [];
+
     $pembayaranMenunggu = $admin
         ? \App\Models\Pembayaran::query()
+            ->with('pemesanan')
             ->where('status_pembayaran', 'Menunggu Verifikasi')
             ->latest('id_pembayaran')
             ->take(5)
@@ -32,7 +60,7 @@
                     title="Notifikasi Pembayaran"
                 >
 
-                    <x-heroicon-o-bell class="h-6 w-6" />
+                    <x-heroicon-o-bell class="h-5 w-5" />
 
                     @if ($jumlahMenunggu > 0)
                         <span class="hanjeli-notification-badge">
@@ -108,7 +136,7 @@
                             <div class="min-w-0 flex-1">
 
                                 <div class="hanjeli-notification-item-title">
-                                    Pembayaran #{{ $pembayaran->id_pembayaran }}
+                                    Pembayaran #{{ $nomorUrutPembayaran[$pembayaran->id_pembayaran] ?? '-' }}
                                 </div>
 
                                 <div class="hanjeli-notification-item-description">
@@ -182,8 +210,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 42px;
-            height: 42px;
+            width: 36px;
+            height: 36px;
             border-radius: 12px;
             border: 1px solid transparent;
             background: transparent;

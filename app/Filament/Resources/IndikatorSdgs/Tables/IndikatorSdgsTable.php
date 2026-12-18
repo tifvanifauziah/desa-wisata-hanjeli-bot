@@ -17,7 +17,7 @@ class IndikatorSdgsTable
         return $table
             ->columns([
                 TextColumn::make('id_indikator')
-                    ->label('ID')
+                    ->label('No.')
                     ->rowIndex(),
 
                 TextColumn::make('nama_indikator')

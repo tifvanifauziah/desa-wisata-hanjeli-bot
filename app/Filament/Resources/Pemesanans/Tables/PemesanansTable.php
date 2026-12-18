@@ -3,6 +3,10 @@
 namespace App\Filament\Resources\Pemesanans\Tables;
 
 use App\Models\Pemesanan;
+use App\Models\PaketWisata;
+use App\Models\JadwalKunjungan;
+use App\Models\Wisatawan;
+use Carbon\Carbon;
 use App\Models\Layanan;
 use App\Models\Pembayaran;
 use Filament\Tables\Table;
@@ -24,6 +28,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,8 +40,8 @@ class PemesanansTable
         return $table
             ->columns([
                 TextColumn::make('id_pemesanan')
-                    ->label('ID Pemesanan')
-                    ->sortable(),
+                    ->label('No.')
+                    ->rowIndex(),
 
                 TextColumn::make('wisatawan.nama')
                     ->label('Nama Pemesanan')
@@ -213,269 +218,7 @@ class PemesanansTable
                             ->send();
                     }),
 
-                // 2. TAMBAH LAYANAN SETELAH PEMESANAN
-                Action::make('tambahLayanan')
-                    ->label('Tambah Layanan')
-                    ->icon('heroicon-o-plus-circle')
-                    ->color('info')
-                    ->visible(fn (Pemesanan $record): bool =>
-                        Auth::user()?->isAdmin()
-                        && $record->status_pemesanan !== 'Dibatalkan'
-                    )
-                    ->modalHeading('Tambah Layanan Tambahan')
-                    ->modalDescription(
-                        'Tambahkan layanan baru pada pemesanan ini. Tagihan akan dihitung ulang secara otomatis.'
-                    )
-                    ->modalSubmitActionLabel('Simpan Layanan')
-                    ->form([
-                        Repeater::make('layanan')
-                            ->label('Daftar Layanan')
-                            ->schema([
-
-                                Select::make('id_layanan')
-                                    ->label('Pilih Layanan')
-                                    ->options(function (Pemesanan $record) {
-                                        $layananTerpakai = $record
-                                            ->layananTambahan()
-                                            ->pluck('id_layanan')
-                                            ->toArray();
-
-                                        return Layanan::query()
-                                            ->whereNotIn('id_layanan', $layananTerpakai)
-                                            ->whereNotNull('harga')
-                                            ->orderBy('nama_layanan')
-                                            ->pluck('nama_layanan', 'id_layanan')
-                                            ->toArray();
-                                    })
-                                    ->searchable()
-                                    ->preload()
-                                    ->required()
-                                    ->live(),
-
-                                TextInput::make('jumlah')
-                                    ->label('Jumlah')
-                                    ->numeric()
-                                    ->default(1)
-                                    ->minValue(1)
-                                    ->required()
-                                    ->live()
-                                    ->visible(function (Get $get) {
-                                        $layanan = Layanan::with('satuanHarga')
-                                            ->find($get('id_layanan'));
-
-                                        $satuan = strtolower(
-                                            trim($layanan?->satuanHarga?->nama_satuan ?? '')
-                                        );
-
-                                        return ! str_contains($satuan, 'rombongan');
-                                    }),
-
-                                Placeholder::make('harga_satuan_preview')
-                                    ->label('Harga Satuan')
-                                    ->content(function (Get $get) {
-                                        $layanan = Layanan::find(
-                                            $get('id_layanan')
-                                        );
-
-                                        if (! $layanan) {
-                                            return 'Rp 0';
-                                        }
-
-                                        return 'Rp ' . number_format(
-                                            (float) $layanan->harga,
-                                            0,
-                                            ',',
-                                            '.'
-                                        );
-                                    }),
-
-                                Placeholder::make('subtotal_preview')
-                                    ->label('Subtotal')
-                                    ->content(function (Get $get) {
-                                        $layanan = Layanan::with('satuanHarga')
-                                            ->find($get('id_layanan'));
-
-                                        if (! $layanan) {
-                                            return 'Rp 0';
-                                        }
-
-                                        $satuan = strtolower(
-                                            trim($layanan->satuanHarga?->nama_satuan ?? '')
-                                        );
-
-                                        $jumlah = str_contains($satuan, 'rombongan')
-                                            ? 1
-                                            : max(
-                                                1,
-                                                (int) ($get('jumlah') ?? 1)
-                                            );
-
-                                        $subtotal = (float) $layanan->harga
-                                            * $jumlah;
-
-                                        return 'Rp ' . number_format(
-                                            $subtotal,
-                                            0,
-                                            ',',
-                                            '.'
-                                        );
-                                    }),
-                            ])
-                            ->defaultItems(1)
-                            ->addActionLabel('Tambah Layanan Lain')
-                            ->reorderable(false)
-                            ->columns(2)
-                            ->required(),
-                    ])
-                    ->action(function (
-                        array $data,
-                        Pemesanan $record
-                    ): void {
-                        abort_unless(Auth::user()?->isAdmin(), 403);
-
-                        try {
-                            DB::transaction(function () use ($data, $record) {
-                                $pemesanan = Pemesanan::where(
-                                    'id_pemesanan',
-                                    $record->id_pemesanan
-                                )
-                                    ->lockForUpdate()
-                                    ->firstOrFail();
-
-                                if ($pemesanan->status_pemesanan === 'Dibatalkan') {
-                                    throw new \RuntimeException(
-                                        'Pemesanan yang dibatalkan tidak dapat ditambahkan layanan.'
-                                    );
-                                }
-
-                                $totalLayananBaru = 0;
-                                $layananTerpilih = [];
-
-                                foreach ($data['layanan'] ?? [] as $item) {
-                                    $idLayanan = $item['id_layanan'] ?? null;
-
-                                    if (! $idLayanan) {
-                                        continue;
-                                    }
-
-                                    if (
-                                        in_array($idLayanan, $layananTerpilih)
-                                        || $pemesanan->layananTambahan()
-                                            ->where('id_layanan', $idLayanan)
-                                            ->exists()
-                                    ) {
-                                        throw ValidationException::withMessages([
-                                            'data.layanan' =>
-                                                'Layanan yang sama tidak boleh ditambahkan dua kali.',
-                                        ]);
-                                    }
-
-                                    $layananTerpilih[] = $idLayanan;
-
-                                    $layanan = Layanan::with('satuanHarga')
-                                        ->find($idLayanan);
-
-                                    if (! $layanan) {
-                                        throw new \RuntimeException(
-                                            'Data layanan tidak ditemukan.'
-                                        );
-                                    }
-
-                                    $satuan = strtolower(
-                                        trim($layanan->satuanHarga?->nama_satuan ?? '')
-                                    );
-
-                                    $jumlah = str_contains($satuan, 'rombongan')
-                                        ? 1
-                                        : (int) ($item['jumlah'] ?? 0);
-
-                                    if ($jumlah < 1) {
-                                        throw new \RuntimeException(
-                                            'Jumlah layanan harus minimal 1.'
-                                        );
-                                    }
-
-                                    $hargaSatuan = (float) $layanan->harga;
-                                    $subtotal = $hargaSatuan * $jumlah;
-
-                                    $pemesanan->layananTambahan()->create([
-                                        'id_layanan' => $layanan->id_layanan,
-                                        'jumlah' => $jumlah,
-                                        'harga_satuan' => $hargaSatuan,
-                                        'subtotal' => $subtotal,
-                                    ]);
-
-                                    $totalLayananBaru += $subtotal;
-                                }
-
-                                if ($totalLayananBaru <= 0) {
-                                    throw new \RuntimeException(
-                                        'Pilih minimal satu layanan tambahan.'
-                                    );
-                                }
-
-                                // Hitung ulang seluruh tagihan.
-                                $totalTagihan = $pemesanan->total_harga_paket
-                                    + (float) $pemesanan->layananTambahan()
-                                        ->sum('subtotal');
-
-                                $pemesanan->update([
-                                    'total_biaya' => $totalTagihan,
-                                ]);
-
-                                // Hanya pembayaran terverifikasi yang mengurangi tagihan.
-                                $totalTerbayar = (float) $pemesanan->pembayarans()
-                                    ->where('status_pembayaran', 'Terverifikasi')
-                                    ->sum('nominal');
-
-                                $sisaTagihan = max(
-                                    0,
-                                    $totalTagihan - $totalTerbayar
-                                );
-
-                                // Buat transaksi baru khusus untuk biaya layanan tambahan.
-                                // Transaksi ini langsung menunggu verifikasi Admin,
-                                // sama seperti pemesanan manual yang dibuat Admin.
-                                if ($totalLayananBaru > 0) {
-                                    Pembayaran::create([
-                                        'id_pemesanan' => $pemesanan->id_pemesanan,
-                                        'id_user' => Auth::id(),
-                                        'tanggal_bayar' => now(),
-                                        'status_pembayaran' => 'Menunggu Verifikasi',
-                                        'metode_pembayaran' => 'Belum Dibayar',
-                                        'nominal' => $totalLayananBaru,
-                                        'bukti_pembayaran' => null,
-                                        'alasan_penolakan' => null,
-                                        'keterangan_penolakan' => null,
-                                    ]);
-                                }
-
-                                // Status pemesanan tetap menunggu pembayaran jika tagihan belum lunas.
-                                if ($totalTerbayar < $totalTagihan) {
-                                    $pemesanan->update([
-                                        'status_pemesanan' => 'Menunggu Pembayaran',
-                                    ]);
-                                }
-                            });
-
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Gagal menambahkan layanan')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-
-                            return;
-                        }
-
-                        Notification::make()
-                            ->title('Layanan berhasil ditambahkan')
-                            ->body('Total tagihan dan sisa pembayaran berhasil diperbarui.')
-                            ->success()
-                            ->send();
-                    }),
-
-                // 3. DOWNLOAD PDF
+                // 2. DOWNLOAD PDF
                 Action::make('downloadPdf')
                     ->label('PDF')
                     ->icon('heroicon-o-document-arrow-down')
@@ -486,7 +229,7 @@ class PemesanansTable
                     ))
                     ->openUrlInNewTab(),
 
-                // 4. VIEW
+                // 3. VIEW
                 ViewAction::make()
                     ->label('View')
                     ->color('info')
@@ -561,12 +304,14 @@ class PemesanansTable
                                         return $items->map(function ($item): string {
                                             $nama = $item->layanan?->nama_layanan ?? 'Layanan';
                                             $jumlah = (int) $item->jumlah;
+
                                             $harga = number_format(
                                                 (float) $item->harga_satuan,
                                                 0,
                                                 ',',
                                                 '.'
                                             );
+
                                             $subtotal = number_format(
                                                 (float) $item->subtotal,
                                                 0,
@@ -594,6 +339,7 @@ class PemesanansTable
                                     ->state(function (Pemesanan $record): string {
                                         $totalPaket = (float) ($record->paketWisata?->harga ?? 0)
                                             * (int) $record->jumlah_wisatawan;
+
                                         $totalLayanan = (float) $record->layananTambahan()
                                             ->sum('subtotal');
 
@@ -608,11 +354,307 @@ class PemesanansTable
                             ->columns(2),
                     ]),
 
-                // 5. EDIT
-                EditAction::make(),
+                // 4. EDIT
+                EditAction::make()
+                    ->mutateRecordDataUsing(function (array $data, Pemesanan $record): array {
+                        // Field tanggal_mulai adalah field virtual, sehingga nilainya
+                        // harus diisi dari relasi jadwal saat modal Edit dibuka.
+                        $tanggalMulai = $record->jadwalKunjungan?->tanggal;
 
-                // 6. DELETE
-                DeleteAction::make(),
+                        if (! $tanggalMulai) {
+                            $tanggalMulai = $record->jadwals()
+                                ->orderBy('tanggal')
+                                ->value('tanggal');
+                        }
+
+                        $data['tanggal_mulai'] = $tanggalMulai
+                            ? Carbon::parse($tanggalMulai)->toDateString()
+                            : null;
+
+                        $data['wisatawan_baru'] = false;
+                        $data['nama_wisatawan_baru'] = null;
+                        $data['no_telp_wisatawan_baru'] = null;
+
+                        // Repeater layanan bukan relasi langsung pada model Pemesanan.
+                        // Siapkan state kosong agar admin bisa menambahkan layanan baru
+                        // langsung dari modal Edit. Layanan lama tetap tersimpan di tabel
+                        // layanan_tambahan dan tidak dihapus ketika Edit disimpan.
+                        $data['layanan'] = [];
+
+                        // Metode pembayaran awal tidak diedit dari modal ini.
+                        unset($data['metode_pembayaran']);
+
+                        return $data;
+                    })
+                    ->using(function (Pemesanan $record, array $data): Pemesanan {
+                        return DB::transaction(function () use ($record, $data): Pemesanan {
+                            $pemesanan = Pemesanan::query()
+                                ->where('id_pemesanan', $record->id_pemesanan)
+                                ->lockForUpdate()
+                                ->firstOrFail();
+
+                            $layananInput = $data['layanan'] ?? [];
+                            $jumlahLama = (int) $pemesanan->jumlah_wisatawan;
+                            $jumlahBaru = (int) ($data['jumlah_wisatawan'] ?? $jumlahLama);
+
+                            if ($jumlahBaru < 1) {
+                                throw new \RuntimeException(
+                                    'Jumlah wisatawan minimal 1 orang.'
+                                );
+                            }
+
+                            // Pengurangan jumlah wisatawan tidak dilakukan melalui Edit,
+                            // agar tagihan dan pembayaran yang sudah tercatat tidak berubah sepihak.
+                            if ($jumlahBaru < $jumlahLama) {
+                                throw new \RuntimeException(
+                                    'Jumlah wisatawan tidak dapat dikurangi melalui Edit. Hubungi admin untuk penyesuaian tagihan.'
+                                );
+                            }
+
+                            // Simpan atau pilih data wisatawan.
+                            if ((bool) ($data['wisatawan_baru'] ?? false)) {
+                                $namaWisatawan = trim((string) ($data['nama_wisatawan_baru'] ?? ''));
+                                $noTelp = trim((string) ($data['no_telp_wisatawan_baru'] ?? ''));
+
+                                if ($namaWisatawan === '') {
+                                    throw new \RuntimeException(
+                                        'Nama wisatawan baru wajib diisi.'
+                                    );
+                                }
+
+                                $wisatawan = Wisatawan::create([
+                                    'nama' => $namaWisatawan,
+                                    'no_telp' => $noTelp ?: null,
+                                ]);
+
+                                $data['id_wisatawan'] = $wisatawan->id_wisatawan;
+                            }
+
+                            // Ambil paket yang akan digunakan.
+                            $idPaket = $data['id_paket'] ?? $pemesanan->id_paket;
+                            $paket = PaketWisata::find($idPaket);
+
+                            if (! $paket) {
+                                throw new \RuntimeException(
+                                    'Paket wisata tidak ditemukan.'
+                                );
+                            }
+
+                            // Tentukan jadwal untuk seluruh durasi paket.
+                            $tanggalMulai = $data['tanggal_mulai'] ?? null;
+
+                            if (! $tanggalMulai) {
+                                throw new \RuntimeException(
+                                    'Tanggal mulai kunjungan wajib dipilih.'
+                                );
+                            }
+
+                            $tanggalMulai = Carbon::parse($tanggalMulai)->startOfDay();
+                            $durasi = max(1, (int) $paket->durasi);
+                            $jadwalIds = [];
+                            $jadwalMulai = null;
+
+                            for ($i = 0; $i < $durasi; $i++) {
+                                $tanggal = $tanggalMulai->copy()->addDays($i)->toDateString();
+
+                                $jadwal = JadwalKunjungan::query()
+                                    ->whereDate('tanggal', $tanggal)
+                                    ->lockForUpdate()
+                                    ->first();
+
+                                if (! $jadwal) {
+                                    throw new \RuntimeException(
+                                        'Jadwal kunjungan tanggal ' .
+                                        Carbon::parse($tanggal)->format('d-m-Y') .
+                                        ' belum tersedia.'
+                                    );
+                                }
+
+                                if ($jadwal->status_jadwal === 'Ditutup') {
+                                    throw new \RuntimeException(
+                                        'Jadwal tanggal ' .
+                                        Carbon::parse($tanggal)->format('d-m-Y') .
+                                        ' sedang ditutup.'
+                                    );
+                                }
+
+                                // Hitung kuota tanpa menghitung pemesanan yang sedang diedit.
+                                $jumlahTerpesan = Pemesanan::query()
+                                    ->where('id_pemesanan', '!=', $pemesanan->id_pemesanan)
+                                    ->where('status_pemesanan', '!=', 'Dibatalkan')
+                                    ->where(function ($query) use ($jadwal) {
+                                        $query->where('id_jadwal', $jadwal->id_jadwal)
+                                            ->orWhereHas('jadwals', function ($subQuery) use ($jadwal) {
+                                                $subQuery->where(
+                                                    'jadwal_kunjungan.id_jadwal',
+                                                    $jadwal->id_jadwal
+                                                );
+                                            });
+                                    })
+                                    ->sum('jumlah_wisatawan');
+
+                                $sisaKuota = (int) $jadwal->kuota - (int) $jumlahTerpesan;
+
+                                if ($sisaKuota < $jumlahBaru) {
+                                    throw new \RuntimeException(
+                                        'Kuota tanggal ' .
+                                        Carbon::parse($tanggal)->format('d-m-Y') .
+                                        ' tidak mencukupi. Sisa kuota ' .
+                                        max(0, $sisaKuota) .
+                                        ' orang, sedangkan pemesanan membutuhkan ' .
+                                        $jumlahBaru . ' orang.'
+                                    );
+                                }
+
+                                $jadwalIds[] = $jadwal->id_jadwal;
+
+                                if ($i === 0) {
+                                    $jadwalMulai = $jadwal;
+                                }
+                            }
+
+                            // Simpan hanya kolom yang memang milik tabel pemesanans.
+                            unset(
+                                $data['tanggal_mulai'],
+                                $data['wisatawan_baru'],
+                                $data['nama_wisatawan_baru'],
+                                $data['no_telp_wisatawan_baru'],
+                                $data['layanan'],
+                                $data['metode_pembayaran']
+                            );
+
+                            $data['id_jadwal'] = $jadwalMulai->id_jadwal;
+                            $data['id_paket'] = $paket->id_paket;
+
+                            $pemesanan->fill($data);
+                            $pemesanan->save();
+
+                            // Sinkronkan seluruh tanggal pada paket (termasuk paket 2/3 hari).
+                            $pemesanan->jadwals()->sync($jadwalIds);
+
+                            // Simpan layanan tambahan yang diinput melalui modal Edit.
+                            $adaLayananBaru = false;
+
+                            foreach ($layananInput as $item) {
+                                $idLayanan = $item['id_layanan'] ?? null;
+
+                                if (! $idLayanan) {
+                                    continue;
+                                }
+
+                                if ($pemesanan->layananTambahan()
+                                    ->where('id_layanan', $idLayanan)
+                                    ->exists()) {
+                                    throw ValidationException::withMessages([
+                                        'data.layanan' => 'Layanan yang sama sudah ada pada pemesanan ini.',
+                                    ]);
+                                }
+
+                                $layanan = Layanan::with('satuanHarga')->find($idLayanan);
+
+                                if (! $layanan) {
+                                    throw new \RuntimeException('Data layanan tidak ditemukan.');
+                                }
+
+                                $satuan = strtolower(trim($layanan->satuanHarga?->nama_satuan ?? ''));
+                                $jumlah = str_contains($satuan, 'rombongan')
+                                    ? 1
+                                    : (int) ($item['jumlah'] ?? 0);
+
+                                if ($jumlah < 1) {
+                                    throw new \RuntimeException('Jumlah layanan harus minimal 1.');
+                                }
+
+                                $hargaSatuan = (float) $layanan->harga;
+
+                                $pemesanan->layananTambahan()->create([
+                                    'id_layanan' => $layanan->id_layanan,
+                                    'jumlah' => $jumlah,
+                                    'harga_satuan' => $hargaSatuan,
+                                    'subtotal' => $hargaSatuan * $jumlah,
+                                ]);
+
+                                $adaLayananBaru = true;
+                            }
+
+                            // Hitung ulang total tagihan dari harga paket dan seluruh layanan.
+                            $totalHargaPaket = (float) $paket->harga * $jumlahBaru;
+                            $totalHargaLayanan = (float) $pemesanan->layananTambahan()->sum('subtotal');
+                            $totalTagihan = $totalHargaPaket + $totalHargaLayanan;
+
+                            $pemesanan->update([
+                                'total_biaya' => $totalTagihan,
+                            ]);
+
+                            // Jika jumlah wisatawan atau layanan bertambah, buat tagihan
+                            // sebesar sisa yang belum dibayar, bukan hanya nominal tambahannya.
+                            $jumlahWisatawanBertambah = $jumlahBaru > $jumlahLama;
+                            if ($jumlahWisatawanBertambah || $adaLayananBaru) {
+                                $totalTerbayar = (float) $pemesanan->pembayarans()
+                                    ->where('status_pembayaran', 'Terverifikasi')
+                                    ->sum('nominal');
+
+                                $sisaTagihan = max(0, $totalTagihan - $totalTerbayar);
+
+                                if ($sisaTagihan > 0) {
+                                    $pemesanan->update([
+                                        'status_pemesanan' => 'Menunggu Pembayaran',
+                                    ]);
+
+                                    // Perbarui tagihan otomatis yang belum memiliki bukti bayar
+                                    // agar tidak membuat tagihan ganda.
+                                    $pembayaranBelumDibayar = $pemesanan->pembayarans()
+                                        ->where('status_pembayaran', 'Menunggu Verifikasi')
+                                        ->where('metode_pembayaran', 'Belum Dibayar')
+                                        ->whereNull('bukti_pembayaran')
+                                        ->latest('id_pembayaran')
+                                        ->first();
+
+                                    if ($pembayaranBelumDibayar) {
+                                        $pembayaranBelumDibayar->update([
+                                            'nominal' => $sisaTagihan,
+                                            'tanggal_bayar' => now(),
+                                        ]);
+                                    } else {
+                                        Pembayaran::create([
+                                            'id_pemesanan' => $pemesanan->id_pemesanan,
+                                            'id_user' => Auth::id(),
+                                            'tanggal_bayar' => now(),
+                                            'status_pembayaran' => 'Menunggu Verifikasi',
+                                            'metode_pembayaran' => 'Belum Dibayar',
+                                            'nominal' => $sisaTagihan,
+                                            'bukti_pembayaran' => null,
+                                            'alasan_penolakan' => null,
+                                            'keterangan_penolakan' => null,
+                                        ]);
+                                    }
+                                }
+                            }
+
+                            return $pemesanan->refresh();
+                        });
+                    }),
+
+                // 5. DELETE
+                DeleteAction::make()
+                    ->before(function (
+                        Pemesanan $record,
+                        DeleteAction $action
+                    ): void {
+                        $sudahDigunakan = DB::table('detail_pembagian_pendapatan')
+                            ->where('id_pemesanan', $record->id_pemesanan)
+                            ->exists();
+
+                        if ($sudahDigunakan) {
+                            Notification::make()
+                                ->title('Pemesanan tidak dapat dihapus')
+                                ->body('Pemesanan ini sudah digunakan dalam pembagian pendapatan.')
+                                ->warning()
+                                ->send();
+
+                            $action->halt();
+                        }
+                    }),
             ])
 
             ->toolbarActions([
@@ -643,7 +685,29 @@ class PemesanansTable
                     ->openUrlInNewTab(),
 
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->before(function (
+                            Collection $records,
+                            DeleteBulkAction $action
+                        ): void {
+                            foreach ($records as $record) {
+                                $sudahDigunakan = DB::table('detail_pembagian_pendapatan')
+                                    ->where('id_pemesanan', $record->id_pemesanan)
+                                    ->exists();
+
+                                if ($sudahDigunakan) {
+                                    Notification::make()
+                                        ->title('Penghapusan dibatalkan')
+                                        ->body('Terdapat pemesanan yang sudah digunakan dalam pembagian pendapatan. Tidak ada data yang dihapus.')
+                                        ->warning()
+                                        ->send();
+
+                                    $action->halt();
+
+                                    return;
+                                }
+                            }
+                        }),
                 ]),
             ])
 

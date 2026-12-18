@@ -16,8 +16,7 @@ class PengukuranSdgService
     private const INDIKATOR_MITRA = 'mitra';
 
     /**
-     * Mencari ID indikator dari namanya, karena ID di setiap
-     * database bisa berbeda. Null jika indikator belum dibuat.
+     * Mencari ID indikator berdasarkan nama.
      */
     private function cariIdIndikator(string $namaIndikator): ?int
     {
@@ -105,14 +104,7 @@ class PengukuranSdgService
     }
 
     /**
-     * Menghitung jumlah kerja sama baru berdasarkan periode_mulai.
-     *
-     * Bulanan:
-     * Menghitung mitra yang mulai bekerja sama pada bulan tersebut.
-     *
-     * Tahunan:
-     * Menghitung seluruh mitra yang mulai bekerja sama
-     * selama Januari sampai Desember.
+     * Menghitung jumlah mitra berdasarkan periode mulai kerja sama.
      */
     private function jumlahKerjaSamaMitra(
         Carbon $mulai,
@@ -127,11 +119,7 @@ class PengukuranSdgService
     }
 
     /**
-     * Membuat atau memperbarui pengukuran SDGs mitra
-     * berdasarkan tanggal mulai kerja sama.
-     *
-     * Pengukuran bulanan dan tahunan akan dibuat
-     * apabila belum tersedia.
+     * Membuat atau memperbarui pengukuran SDGs mitra.
      */
     public function perbaruiPengukuranMitraUntukTanggal(
         CarbonInterface|string $tanggal
@@ -144,52 +132,54 @@ class PengukuranSdgService
 
         $tanggal = Carbon::parse($tanggal);
 
-        $periode = [
+        $this->simpanAtauBuat(
+            $idIndikator,
+            'bulanan',
+            (int) $tanggal->year,
+            (int) $tanggal->month
+        );
+
+        $this->simpanAtauBuat(
+            $idIndikator,
+            'tahunan',
+            (int) $tanggal->year,
+            null
+        );
+    }
+
+    /**
+     * Menyimpan atau memperbarui pengukuran.
+     * Membuat data pengukuran jika belum tersedia.
+     */
+    private function simpanAtauBuat(
+        int $idIndikator,
+        string $jenisPeriode,
+        int $tahun,
+        ?int $bulan = null
+    ): PengukuranSdg {
+        $hasil = $this->hitung(
+            $idIndikator,
+            $jenisPeriode,
+            $tahun,
+            $bulan
+        );
+
+        return PengukuranSdg::updateOrCreate(
             [
-                'jenis_periode' => 'bulanan',
-                'tahun' => (int) $tanggal->year,
-                'bulan' => (int) $tanggal->month,
+                'id_indikator' => $idIndikator,
+                'jenis_periode' => $jenisPeriode,
+                'tahun' => $tahun,
+                'bulan' => $bulan,
             ],
             [
-                'jenis_periode' => 'tahunan',
-                'tahun' => (int) $tanggal->year,
-                'bulan' => null,
-            ],
-        ];
-
-        foreach ($periode as $data) {
-            $hasil = $this->hitung(
-                $idIndikator,
-                $data['jenis_periode'],
-                $data['tahun'],
-                $data['bulan']
-            );
-
-            $pengukuran = PengukuranSdg::query()
-                ->where('id_indikator', $idIndikator)
-                ->where('jenis_periode', $data['jenis_periode'])
-                ->where('tahun', $data['tahun'])
-                ->when(
-                    $data['bulan'] === null,
-                    fn ($query) => $query->whereNull('bulan'),
-                    fn ($query) => $query->where('bulan', $data['bulan'])
-                )
-                ->first();
-
-            if ($pengukuran) {
-                $pengukuran->update([
-                    'nilai' => $hasil['nilai'],
-                    'keterangan' => $hasil['keterangan'],
-                ]);
-            } else {
-                PengukuranSdg::create($hasil);
-            }
-        }
+                'nilai' => $hasil['nilai'],
+                'keterangan' => $hasil['keterangan'],
+            ]
+        );
     }
 
     /**
      * Hanya memperbarui pengukuran yang sudah tersedia.
-     * Tidak membuat pengukuran baru jika datanya tidak ditemukan.
      */
     public function simpanAtauPerbarui(
         int $idIndikator,
@@ -228,8 +218,8 @@ class PengukuranSdgService
     }
 
     /**
-     * Memperbarui pengukuran bulanan dan tahunan
-     * yang sudah tersedia berdasarkan tanggal sumber.
+     * Memperbarui indikator bulanan dan tahunan
+     * berdasarkan tanggal sumber data.
      */
     public function perbaruiIndikatorUntukTanggal(
         string $namaIndikator,
@@ -259,15 +249,51 @@ class PengukuranSdgService
     }
 
     /**
+     * Memperbarui indikator pemesanan berdasarkan tanggal.
+     *
+     * Digunakan ketika data pemesanan, pembayaran,
+     * atau relasi jadwal mengalami perubahan.
+     */
+    public function perbaruiIndikatorPemesananUntukTanggal(
+        CarbonInterface|string $tanggal
+    ): void {
+        foreach ([
+            'jumlah wisatawan',
+            'jumlah pemesanan',
+            'total pendapatan',
+        ] as $namaIndikator) {
+            $this->perbaruiIndikatorUntukTanggal(
+                $namaIndikator,
+                $tanggal
+            );
+        }
+    }
+
+    /**
+     * Memperbarui indikator jumlah transaksi
+     * berdasarkan tanggal pembayaran.
+     */
+    public function perbaruiIndikatorTransaksiUntukTanggal(
+        CarbonInterface|string $tanggal
+    ): void {
+        $this->perbaruiIndikatorUntukTanggal(
+            'jumlah transaksi',
+            $tanggal
+        );
+    }
+
+    /**
      * Menghitung jumlah wisatawan yang benar-benar berkunjung.
+     *
+     * Tanggal diambil dari tabel pivot pemesanan_jadwal.
      */
     private function jumlahWisatawan($mulai, $selesai): int
     {
         return (int) Pemesanan::query()
             ->where('status_pemesanan', 'Selesai')
             ->where('status_kunjungan', 'Terlaksana')
-            ->whereHas('jadwalKunjungan', function ($query) use ($mulai, $selesai) {
-                $query->whereBetween('tanggal', [
+            ->whereHas('jadwals', function ($query) use ($mulai, $selesai) {
+                $query->whereBetween('jadwal_kunjungan.tanggal', [
                     $mulai->toDateString(),
                     $selesai->toDateString(),
                 ]);
@@ -277,13 +303,15 @@ class PengukuranSdgService
 
     /**
      * Menghitung jumlah pemesanan yang selesai.
+     *
+     * Tanggal diambil dari tabel pivot pemesanan_jadwal.
      */
     private function jumlahPemesanan($mulai, $selesai): int
     {
         return (int) Pemesanan::query()
             ->where('status_pemesanan', 'Selesai')
-            ->whereHas('jadwalKunjungan', function ($query) use ($mulai, $selesai) {
-                $query->whereBetween('tanggal', [
+            ->whereHas('jadwals', function ($query) use ($mulai, $selesai) {
+                $query->whereBetween('jadwal_kunjungan.tanggal', [
                     $mulai->toDateString(),
                     $selesai->toDateString(),
                 ]);
@@ -292,15 +320,16 @@ class PengukuranSdgService
     }
 
     /**
-     * Menghitung total pendapatan dari pembayaran terverifikasi
-     * berdasarkan tanggal jadwal kunjungan.
+     * Menghitung total pendapatan pembayaran terverifikasi.
+     *
+     * Tanggal kunjungan diambil dari tabel pivot.
      */
     private function totalPendapatan($mulai, $selesai): float
     {
         return (float) Pembayaran::query()
             ->where('status_pembayaran', 'Terverifikasi')
-            ->whereHas('pemesanan.jadwalKunjungan', function ($query) use ($mulai, $selesai) {
-                $query->whereBetween('tanggal', [
+            ->whereHas('pemesanan.jadwals', function ($query) use ($mulai, $selesai) {
+                $query->whereBetween('jadwal_kunjungan.tanggal', [
                     $mulai->toDateString(),
                     $selesai->toDateString(),
                 ]);
@@ -309,12 +338,18 @@ class PengukuranSdgService
     }
 
     /**
-     * Menghitung jumlah transaksi pembayaran terverifikasi
-     * berdasarkan tanggal pembayaran.
+     * Menghitung jumlah transaksi pembayaran terverifikasi.
+     *
+     * Menggunakan tanggal pembayaran.
      */
     private function jumlahTransaksi($mulai, $selesai): int
     {
+        $pembayaranTerakhirPerPemesanan = Pembayaran::query()
+            ->selectRaw('MAX(id_pembayaran)')
+            ->groupBy('id_pemesanan');
+
         return (int) Pembayaran::query()
+            ->whereIn('id_pembayaran', $pembayaranTerakhirPerPemesanan)
             ->where('status_pembayaran', 'Terverifikasi')
             ->whereNotNull('tanggal_bayar')
             ->whereBetween('tanggal_bayar', [
