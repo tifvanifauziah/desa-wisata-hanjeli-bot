@@ -237,6 +237,7 @@ class PembayaransTable
                         default => 'gray',
                     }),
 
+                // PEMBAYARAN TERAKHIR - TANGGAL DAN JAM WIB
                 TextColumn::make('tanggal_terakhir')
                     ->label('Pembayaran Terakhir')
                     ->state(fn (Pembayaran $record) =>
@@ -246,8 +247,7 @@ class PembayaransTable
                             ->first()
                             ?->tanggal_bayar
                     )
-                    ->dateTime('d M Y H:i')
-                    ->timezone('Asia/Jakarta')
+                    ->dateTime('d M Y H:i', timezone: 'Asia/Jakarta')
                     ->placeholder('-'),
 
             ])
