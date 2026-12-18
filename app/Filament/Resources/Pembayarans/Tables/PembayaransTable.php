@@ -21,6 +21,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -41,30 +42,62 @@ class PembayaransTable
             : 'Namun, notifikasi Telegram gagal dikirim.';
     }
 
+    /**
+     * Mengecek apakah pembayaran atau pemesanannya
+     * sudah digunakan dalam pembagian pendapatan.
+     */
+    private static function sudahDigunakanDalamPembagian(Pembayaran $pembayaran): bool
+    {
+        $pembayaranSudahDibagikan = DB::table('pembagian_pendapatan')
+            ->where('id_pembayaran', $pembayaran->id_pembayaran)
+            ->exists();
+
+        $pemesananSudahDibagikan = DB::table('detail_pembagian_pendapatan')
+            ->where('id_pemesanan', $pembayaran->id_pemesanan)
+            ->exists();
+
+        return $pembayaranSudahDibagikan || $pemesananSudahDibagikan;
+    }
+
     public static function configure(Table $table): Table
     {
         return $table
 
-            // SATU BARIS UNTUK SETIAP PEMESANAN
+            // SATU BARIS UNTUK SETIAP PEMESANAN.
+            // Prioritaskan pembayaran yang masih Menunggu Verifikasi.
+            // Jika belum ada, tampilkan pembayaran dengan ID terbaru.
             ->modifyQueryUsing(function (Builder $query) {
                 $query
                     ->whereIn(
                         'id_pembayaran',
                         Pembayaran::query()
-                            ->selectRaw('MAX(id_pembayaran)')
+                            ->selectRaw("
+                                COALESCE(
+                                    MAX(
+                                        CASE
+                                            WHEN status_pembayaran = 'Menunggu Verifikasi'
+                                            THEN id_pembayaran
+                                        END
+                                    ),
+                                    MAX(id_pembayaran)
+                                )
+                            ")
                             ->groupBy('id_pemesanan')
                     )
                     ->with([
                         'pemesanan.wisatawan',
                         'pemesanan.pembayarans',
-                    ]);
+                    ])
+                    // Urutan ini menjadi acuan nomor No. (rowIndex) dan notifikasi.
+                    ->orderBy('id_pemesanan');
             })
 
             ->columns([
 
+                // NOMOR URUT OTOMATIS
                 TextColumn::make('id_pemesanan')
-                    ->label('ID Pemesanan')
-                    ->sortable(),
+                    ->label('No.')
+                    ->rowIndex(),
 
                 TextColumn::make('pemesanan.wisatawan.nama')
                     ->label('Nama Pemesan')
@@ -138,7 +171,7 @@ class PembayaransTable
                     ->color(fn (?string $state) => match ($state) {
                         'Transfer Bank' => 'warning',
                         'QRIS', 'Qris' => 'success',
-                        'Tunai', 'Tunai' => 'info',
+                        'Tunai' => 'info',
                         default => 'gray',
                     }),
 
@@ -378,11 +411,25 @@ class PembayaransTable
                         Auth::user()?->isAdmin() ?? false
                     ),
 
-                // DELETE
+                // DELETE PEMBAYARAN
                 DeleteAction::make()
                     ->visible(fn () =>
                         Auth::user()?->isAdmin() ?? false
-                    ),
+                    )
+                    ->before(function (
+                        Pembayaran $record,
+                        DeleteAction $action
+                    ): void {
+                        if (self::sudahDigunakanDalamPembagian($record)) {
+                            Notification::make()
+                                ->title('Pembayaran tidak dapat dihapus')
+                                ->body('Pembayaran atau pemesanan ini sudah digunakan dalam pembagian pendapatan.')
+                                ->warning()
+                                ->send();
+
+                            $action->halt();
+                        }
+                    }),
 
                 // VERIFIKASI PEMBAYARAN OTOMATIS
                 Action::make('verifikasi')
@@ -427,7 +474,13 @@ class PembayaransTable
                                     );
                                 }
 
-                                if ($pemesanan->status_pemesanan === 'Dibatalkan') {
+                                // Pemesanan Telegram yang mengirim ulang bukti
+                                // setelah penolakan boleh diverifikasi kembali.
+                                // Pemesanan manual yang benar-benar dibatalkan tetap ditolak.
+                                if (
+                                    $pemesanan->status_pemesanan === 'Dibatalkan'
+                                    && $pemesanan->sumber_pemesanan !== 'Telegram'
+                                ) {
                                     throw new \RuntimeException(
                                         'Pemesanan sudah dibatalkan.'
                                     );
@@ -575,6 +628,19 @@ class PembayaransTable
                                             : null,
                                 ]);
 
+                                // Penolakan pembayaran Telegram tidak membatalkan
+                                // pemesanan agar wisatawan dapat mengirim ulang bukti.
+                                // Untuk pemesanan manual, aturan pembatalan tetap berlaku.
+                                if ($pemesanan->sumber_pemesanan === 'Telegram') {
+                                    $pemesanan->update([
+                                        'status_pemesanan' => 'Menunggu Pembayaran',
+                                    ]);
+                                } else {
+                                    $pemesanan->update([
+                                        'status_pemesanan' => 'Dibatalkan',
+                                    ]);
+                                }
+
                                 return $pembayaran;
                             });
 
@@ -622,7 +688,25 @@ class PembayaransTable
                     DeleteBulkAction::make()
                         ->visible(fn () =>
                             Auth::user()?->isAdmin() ?? false
-                        ),
+                        )
+                        ->before(function (
+                            Collection $records,
+                            DeleteBulkAction $action
+                        ): void {
+                            foreach ($records as $record) {
+                                if (self::sudahDigunakanDalamPembagian($record)) {
+                                    Notification::make()
+                                        ->title('Penghapusan dibatalkan')
+                                        ->body('Ada pembayaran atau pemesanan yang sudah digunakan dalam pembagian pendapatan. Tidak ada data yang dihapus.')
+                                        ->warning()
+                                        ->send();
+
+                                    $action->halt();
+
+                                    return;
+                                }
+                            }
+                        }),
                 ]),
 
             ])

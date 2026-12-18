@@ -18,7 +18,7 @@ class RekeningsTable
         return $table
             ->columns([
                 TextColumn::make('id_rekening')
-                    ->label('ID Rekening')
+                    ->label('No.')
                     ->sortable(),
 
                 TextColumn::make('nama_bank')

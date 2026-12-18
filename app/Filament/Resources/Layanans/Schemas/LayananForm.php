@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Layanans\Schemas;
 
 use App\Models\KategoriLayanan;
-use App\Models\PihakPenerima;
 use App\Models\SatuanHarga;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -102,7 +101,6 @@ class LayananForm
                                 ->success()
                                 ->send();
                         })
-
                         ->suffixAction(
                             Action::make('hapusSatuanHarga')
                                 ->label('Hapus satuan harga terpilih')
@@ -238,28 +236,6 @@ class LayananForm
                                         ->success()
                                         ->send();
                                 })
-                        ),
-
-                    Select::make('pihakPenerimas')
-                        ->label('Pihak Penerima')
-                        ->relationship(
-                            name: 'pihakPenerimas',
-                            titleAttribute: 'nama_pihak',
-                        )
-                        ->multiple()
-                        ->getOptionLabelFromRecordUsing(
-                            function (PihakPenerima $record): string {
-                                $jenis = $record->jenisPihak?->nama_jenis_pihak
-                                    ?? 'Jenis pihak belum terdaftar';
-
-                                return $record->nama_pihak . ' (' . $jenis . ')';
-                            }
-                        )
-                        ->searchable()
-                        ->preload()
-                        ->required()
-                        ->helperText(
-                            'Pilih satu atau lebih pihak penerima yang berhak menerima pendapatan dari layanan ini.'
                         ),
 
                 ])

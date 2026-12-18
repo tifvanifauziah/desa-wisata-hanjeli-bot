@@ -6,6 +6,8 @@ use App\Filament\Widgets\TopPaketWisataChart;
 use App\Filament\Widgets\DashboardStats;
 use App\Filament\Widgets\BookingChart;
 use App\Filament\Widgets\PendapatanPerBulanChart;
+use App\Filament\Widgets\PrediksiMusimanChart;
+use App\Filament\Widgets\PrediksiPendapatanMusimanChart;
 use App\Models\Pembayaran;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -14,9 +16,13 @@ use Filament\Support\Enums\Width;
 class Dashboard extends Page
 {
     protected string $view = 'filament.pages.dashboard';
+
     protected Width|string|null $maxContentWidth = Width::Full;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-home';
+
     protected static ?string $navigationLabel = 'Dashboard';
+
     public int $tahun;
 
     public function mount(): void
@@ -61,7 +67,14 @@ class Dashboard extends Page
     protected function getFooterWidgets(): array
     {
         return [
+            // Tiga kartu statistik
             DashboardStats::class,
+
+            // Dua grafik AI dalam satu baris
+            PrediksiMusimanChart::class,
+            PrediksiPendapatanMusimanChart::class,
+
+            // Grafik dashboard lainnya
             BookingChart::class,
             TopPaketWisataChart::class,
             PendapatanPerBulanChart::class,

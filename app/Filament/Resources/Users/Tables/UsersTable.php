@@ -17,7 +17,7 @@ class UsersTable
         return $table
             ->columns([
                 TextColumn::make('id')
-                    ->label('ID User')
+                    ->label('No.')
                     ->rowIndex(),
                 TextColumn::make('name')
                     ->label('Nama Pengguna')

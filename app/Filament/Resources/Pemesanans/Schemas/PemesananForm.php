@@ -424,10 +424,6 @@ class PemesananForm
 
                     TextInput::make('nama_rombongan')
                         ->label('Nama Rombongan')
-                        ->required()
-                        ->validationMessages([
-                            'required' => 'Nama rombongan wajib diisi.',
-                        ])
                         ->maxLength(255)
                         ->columnSpanFull(),
 

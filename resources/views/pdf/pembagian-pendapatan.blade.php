@@ -488,7 +488,7 @@
 <div class="footer">
     <table class="footer-table">
         <tr>
-            <td>SIAga5 HUB | Desa Wisata</td>
+            <td>Finjeli Hub | Desa Wisata</td>
             <td class="footer-right">
                 Dokumen laporan pembagian pendapatan
                 | {{ now()->locale('id')->translatedFormat('d F Y') }}
@@ -549,10 +549,9 @@
                 </td>
 
                 <td class="brand-cell">
-                    <div class="brand-name">SIAga5 HUB</div>
+                    <div class="brand-name">Finjeli Hub</div>
                     <div class="brand-subtitle">
-                        Sistem Informasi Administrasi dan Pengelolaan
-                        Desa Wisata
+                        Sistem Informasi Administrasi dan Pengelolaan Desa Wisata
                     </div>
                 </td>
 
@@ -568,8 +567,7 @@
     <div class="title-section">
         <h1>Laporan Pembagian Pendapatan</h1>
         <p>
-            Rincian pengelolaan dan distribusi pendapatan
-            Desa Wisata
+            Rincian pengelolaan dan distribusi pendapatan Desa Wisata
         </p>
         <div class="accent-line"></div>
     </div>
@@ -868,7 +866,7 @@
     <div class="note">
         <strong>Catatan:</strong>
         Laporan ini merupakan dokumen rekapitulasi pembagian pendapatan
-        berdasarkan data yang tercatat pada sistem SIAGa5 HUB.
+        berdasarkan data yang tercatat pada sistem Finjeli Hub.
         Harap memeriksa kembali rincian nominal dan pihak penerima
         sebelum menggunakan laporan ini sebagai dokumen administrasi.
     </div>
@@ -884,7 +882,7 @@
             <div class="signature-space"></div>
 
             <div class="signature-line">
-                Petugas Keuangan
+                Admin
             </div>
         </div>
     </div>

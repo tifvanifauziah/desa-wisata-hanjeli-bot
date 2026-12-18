@@ -59,7 +59,7 @@ class JadwalKunjungansTable
             ->columns([
 
                 TextColumn::make('id_jadwal')
-                    ->label('ID Jadwal')
+                    ->label('No.')
                     ->rowIndex(),
 
                 TextColumn::make('tanggal')

@@ -15,6 +15,7 @@ class DetailPembagianPendapatan extends Model
         'id_pembagian',
         'id_pemesanan',
         'id_layanan',
+        'id_layanan_tambahan',
         'id_pihak_penerima',
         'nama_layanan',
         'nama_pihak_penerima',

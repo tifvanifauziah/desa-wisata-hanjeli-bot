@@ -16,8 +16,9 @@ class PihakPenerimasTable
     {
         return $table
             ->columns([
+
                 TextColumn::make('id_pihak_penerima')
-                    ->label('ID')
+                    ->label('No.')
                     ->rowIndex(),
 
                 TextColumn::make('nama_pihak')
@@ -25,19 +26,14 @@ class PihakPenerimasTable
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('jenis_pihak')
+                TextColumn::make('jenisPihak.nama_jenis_pihak')
                     ->label('Jenis Pihak')
-                    ->formatStateUsing(function ($state) {
-                        if (is_numeric($state)) {
-                            return \App\Models\JenisPihak::find($state)?->nama_jenis_pihak
-                                ?? 'Jenis pihak tidak ditemukan';
-                        }
-
-                        return $state;
-                    })
                     ->badge()
                     ->color('info')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
+
             ])
 
             ->filters([
@@ -45,6 +41,7 @@ class PihakPenerimasTable
             ])
 
             ->recordActions([
+
                 ViewAction::make()
                     ->label('View')
                     ->icon('heroicon-o-eye')
@@ -58,6 +55,7 @@ class PihakPenerimasTable
 
                 DeleteAction::make()
                     ->label('Delete'),
+
             ])
 
             ->toolbarActions([
@@ -66,11 +64,9 @@ class PihakPenerimasTable
                 ]),
             ])
 
-            // PAGINATION
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
 
-            // CLASS KHUSUS CSS TABEL PIHAK PENERIMA
             ->extraAttributes([
                 'class' => 'pihak-penerima-table',
             ]);

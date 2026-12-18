@@ -21,7 +21,7 @@ class WisatawansTable
         return $table
             ->columns([
                 TextColumn::make('id_wisatawan')
-                    ->label('ID Wisatawan')
+                    ->label('No.')
                     ->rowIndex(),
 
                 TextColumn::make('nama')

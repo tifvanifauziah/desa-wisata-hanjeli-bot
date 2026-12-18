@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PembagianPendapatans\Schemas;
 
 use App\Models\DetailPembagianPendapatan;
 use App\Models\Pembayaran;
+use App\Models\PihakPenerima;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
@@ -131,7 +132,7 @@ class PembagianPendapatanForm
 
             Section::make('Ringkasan Alokasi Pendapatan')
                 ->description(
-                    'Nilai alokasi dan sisa pendapatan diperbarui otomatis saat nominal layanan diisi.'
+                    'Total alokasi dan sisa pendapatan diperbarui otomatis saat nominal penerima diisi.'
                 )
                 ->columns(2)
                 ->schema([
@@ -139,12 +140,8 @@ class PembagianPendapatanForm
                     Placeholder::make('total_alokasi')
                         ->label('Total Alokasi')
                         ->content(function (Get $get): string {
-                            $total = self::hitungTotalAlokasi(
-                                $get('kelompokPemesanan')
-                            );
-
                             return 'Rp ' . number_format(
-                                $total,
+                                self::hitungTotalAlokasi($get('kelompokPemesanan')),
                                 0,
                                 ',',
                                 '.'
@@ -225,7 +222,7 @@ class PembagianPendapatanForm
 
                             Section::make('Pembagian Pendapatan Paket')
                                 ->description(
-                                    'Atur pembagian pendapatan dari layanan yang termasuk dalam paket wisata.'
+                                    'Pilih satu atau beberapa pihak penerima untuk setiap layanan paket.'
                                 )
                                 ->schema([
 
@@ -236,32 +233,52 @@ class PembagianPendapatanForm
                                             Hidden::make('id_layanan')
                                                 ->required(),
 
-                                            Hidden::make('id_pihak_penerima')
-                                                ->required(),
-
                                             TextInput::make('nama_layanan')
                                                 ->label('Nama Layanan')
                                                 ->readOnly()
-                                                ->dehydrated(false),
+                                                ->dehydrated(false)
+                                                ->columnSpanFull(),
 
-                                            TextInput::make('nama_pihak_penerima')
-                                                ->label('Pihak Penerima')
-                                                ->readOnly()
-                                                ->dehydrated(false),
+                                            Repeater::make('penerima')
+                                                ->label('Daftar Penerima')
+                                                ->schema([
 
-                                            TextInput::make('nominal_bagian')
-                                                ->label('Nominal Pembagian')
-                                                ->prefix('Rp')
-                                                ->mask(RawJs::make(<<<'JS'
-                                                    $money($input, ',', '.', 0)
-                                                JS))
-                                                ->dehydrateStateUsing(fn ($state) => preg_replace('/\D/', '', (string) $state))
-                                                ->extraInputAttributes(['inputmode' => 'numeric'])
-                                                ->live(debounce: 500)
-                                                ->required()
+                                                    Select::make('id_pihak_penerima')
+                                                        ->label('Pihak Penerima')
+                                                        ->options(fn () => self::getPihakPenerimaOptions())
+                                                        ->searchable()
+                                                        ->native(false)
+                                                        ->required()
+                                                        ->live()
+                                                        ->columnSpan(2),
+
+                                                    TextInput::make('nominal_bagian')
+                                                        ->label('Nominal Pembagian')
+                                                        ->prefix('Rp')
+                                                        ->mask(RawJs::make(<<<'JS'
+                                                            $money($input, ',', '.', 0)
+                                                        JS))
+                                                        ->dehydrateStateUsing(fn ($state) =>
+                                                            preg_replace('/\D/', '', (string) $state)
+                                                        )
+                                                        ->extraInputAttributes([
+                                                            'inputmode' => 'numeric',
+                                                        ])
+                                                        ->live(debounce: 500)
+                                                        ->required()
+                                                        ->columnSpan(2),
+
+                                                ])
+                                                ->columns(4)
+                                                ->defaultItems(0)
+                                                ->addActionLabel('Tambah Penerima')
+                                                ->addable()
+                                                ->deletable()
+                                                ->reorderable(false)
+                                                ->columnSpanFull(),
 
                                         ])
-                                        ->columns(3)
+                                        ->columns(1)
                                         ->defaultItems(0)
                                         ->addable(false)
                                         ->deletable(false)
@@ -273,7 +290,7 @@ class PembagianPendapatanForm
 
                             Section::make('Pembagian Pendapatan Layanan Tambahan')
                                 ->description(
-                                    'Atur pembagian pendapatan dari layanan tambahan pada pemesanan.'
+                                    'Pilih satu atau beberapa pihak penerima untuk setiap layanan tambahan.'
                                 )
                                 ->visible(fn (Get $get) =>
                                     ! empty($get('layananTambahan'))
@@ -290,16 +307,8 @@ class PembagianPendapatanForm
                                             Hidden::make('id_layanan')
                                                 ->required(),
 
-                                            Hidden::make('id_pihak_penerima')
-                                                ->required(),
-
                                             TextInput::make('nama_layanan')
                                                 ->label('Nama Layanan')
-                                                ->readOnly()
-                                                ->dehydrated(false),
-
-                                            TextInput::make('nama_pihak_penerima')
-                                                ->label('Pihak Penerima')
                                                 ->readOnly()
                                                 ->dehydrated(false),
 
@@ -309,19 +318,46 @@ class PembagianPendapatanForm
                                                 ->readOnly()
                                                 ->dehydrated(false),
 
-                                            TextInput::make('nominal_bagian')
-                                                ->label('Nominal Pembagian')
-                                                ->prefix('Rp')
-                                                ->mask(RawJs::make(<<<'JS'
-                                                    $money($input, ',', '.', 0)
-                                                JS))
-                                                ->dehydrateStateUsing(fn ($state) => preg_replace('/\D/', '', (string) $state))
-                                                ->extraInputAttributes(['inputmode' => 'numeric'])
-                                                ->live(debounce: 500)
-                                                ->required(),
+                                            Repeater::make('penerima')
+                                                ->label('Daftar Penerima')
+                                                ->schema([
+
+                                                    Select::make('id_pihak_penerima')
+                                                        ->label('Pihak Penerima')
+                                                        ->options(fn () => self::getPihakPenerimaOptions())
+                                                        ->searchable()
+                                                        ->native(false)
+                                                        ->required()
+                                                        ->live()
+                                                        ->columnSpan(2),
+
+                                                    TextInput::make('nominal_bagian')
+                                                        ->label('Nominal Pembagian')
+                                                        ->prefix('Rp')
+                                                        ->mask(RawJs::make(<<<'JS'
+                                                            $money($input, ',', '.', 0)
+                                                        JS))
+                                                        ->dehydrateStateUsing(fn ($state) =>
+                                                            preg_replace('/\D/', '', (string) $state)
+                                                        )
+                                                        ->extraInputAttributes([
+                                                            'inputmode' => 'numeric',
+                                                        ])
+                                                        ->live(debounce: 500)
+                                                        ->required()
+                                                        ->columnSpan(2),
+
+                                                ])
+                                                ->columns(4)
+                                                ->defaultItems(0)
+                                                ->addActionLabel('Tambah Penerima')
+                                                ->addable()
+                                                ->deletable()
+                                                ->reorderable(false)
+                                                ->columnSpanFull(),
 
                                         ])
-                                        ->columns(4)
+                                        ->columns(2)
                                         ->defaultItems(0)
                                         ->addable(false)
                                         ->deletable(false)
@@ -347,7 +383,7 @@ class PembagianPendapatanForm
 
             Section::make('Rekapitulasi Pihak Penerima')
                 ->description(
-                    'Total nominal setiap pihak penerima dijumlahkan dari layanan paket dan layanan tambahan.'
+                    'Total nominal setiap pihak penerima dijumlahkan dari seluruh layanan paket dan layanan tambahan.'
                 )
                 ->schema([
 
@@ -360,39 +396,50 @@ class PembagianPendapatanForm
 
                             foreach ($kelompok as $pemesanan) {
 
-                                $semuaLayanan = array_merge(
-                                    $pemesanan['layanan'] ?? [],
-                                    $pemesanan['layananTambahan'] ?? []
-                                );
+                                foreach ([
+                                    'layanan',
+                                    'layananTambahan',
+                                ] as $jenis) {
 
-                                foreach ($semuaLayanan as $layanan) {
+                                    foreach (($pemesanan[$jenis] ?? []) as $layanan) {
 
-                                    $idPihak = $layanan['id_pihak_penerima'] ?? null;
-                                    $namaPihak = $layanan['nama_pihak_penerima'] ?? '-';
+                                        foreach (($layanan['penerima'] ?? []) as $penerima) {
 
-                                    $nominal = self::parseNominal(
-                                        $layanan['nominal_bagian'] ?? 0
-                                    );
+                                            $idPihak = $penerima['id_pihak_penerima'] ?? null;
 
-                                    if (! $idPihak) {
-                                        continue;
+                                            if (! $idPihak) {
+                                                continue;
+                                            }
+
+                                            $pihak = PihakPenerima::query()
+                                                ->with('jenisPihak')
+                                                ->find($idPihak);
+
+                                            if (! $pihak) {
+                                                continue;
+                                            }
+
+                                            $nominal = self::parseNominal(
+                                                $penerima['nominal_bagian'] ?? 0
+                                            );
+
+                                            if (! isset($rekap[$idPihak])) {
+                                                $rekap[$idPihak] = [
+                                                    'nama_pihak' => $pihak->nama_pihak,
+                                                    'total' => 0,
+                                                ];
+                                            }
+
+                                            $rekap[$idPihak]['total'] += $nominal;
+                                        }
                                     }
-
-                                    if (! isset($rekap[$idPihak])) {
-                                        $rekap[$idPihak] = [
-                                            'nama_pihak' => $namaPihak,
-                                            'total' => 0,
-                                        ];
-                                    }
-
-                                    $rekap[$idPihak]['total'] += $nominal;
                                 }
                             }
 
                             if (empty($rekap)) {
                                 return new HtmlString(
                                     '<div style="padding: 12px; color: #6b7280;">
-                                        Belum ada nominal pembagian yang diisi.
+                                        Belum ada penerima dan nominal pembagian yang diisi.
                                     </div>'
                                 );
                             }
@@ -495,6 +542,21 @@ class PembagianPendapatanForm
 
         ]);
     }
+
+    private static function getPihakPenerimaOptions(): array
+    {
+        return PihakPenerima::query()
+            ->with('jenisPihak')
+            ->orderBy('nama_pihak')
+            ->get()
+            ->mapWithKeys(fn ($pihak) => [
+                $pihak->id_pihak_penerima =>
+                    $pihak->nama_pihak . ' - ' .
+                    ($pihak->jenisPihak?->nama_jenis_pihak ?? 'Tanpa jenis'),
+            ])
+            ->all();
+    }
+
     private static function parseNominal($value): float
     {
         if ($value === null || $value === '') {
@@ -515,9 +577,12 @@ class PembagianPendapatanForm
             foreach (['layanan', 'layananTambahan'] as $jenis) {
 
                 foreach (($pemesanan[$jenis] ?? []) as $layanan) {
-                    $total += self::parseNominal(
-                        $layanan['nominal_bagian'] ?? 0
-                    );
+
+                    foreach (($layanan['penerima'] ?? []) as $penerima) {
+                        $total += self::parseNominal(
+                            $penerima['nominal_bagian'] ?? 0
+                        );
+                    }
                 }
             }
         }
@@ -548,10 +613,11 @@ class PembagianPendapatanForm
                 $query->whereYear('tanggal', $tahun)
                     ->whereMonth('tanggal', $bulan);
             })
+            ->orderBy('id_pembayaran')
             ->get()
-            ->mapWithKeys(fn ($pembayaran) => [
-                $pembayaran->id_pembayaran =>
-                    (string) $pembayaran->id_pemesanan,
+            ->values()
+            ->mapWithKeys(fn ($pembayaran, $index) => [
+                $pembayaran->id_pembayaran => (string) ($index + 1),
             ])
             ->all();
     }
@@ -595,8 +661,8 @@ class PembagianPendapatanForm
                 'pemesanan.wisatawan',
                 'pemesanan.jadwalKunjungan',
                 'pemesanan.pembayarans',
-                'pemesanan.paketWisata.detailPaketWisata.layanan.pihakPenerimas',
-                'pemesanan.layananTambahan.layanan.pihakPenerimas',
+                'pemesanan.paketWisata.detailPaketWisata.layanan',
+                'pemesanan.layananTambahan.layanan',
             ])
             ->first();
 
@@ -647,29 +713,15 @@ class PembagianPendapatanForm
 
             $layanan = $detail->layanan;
 
-            if (! $layanan || $layanan->pihakPenerimas->isEmpty()) {
-                Notification::make()
-                    ->warning()
-                    ->title('Data layanan belum lengkap')
-                    ->body('Pastikan setiap layanan memiliki pihak penerima.')
-                    ->persistent()
-                    ->send();
-
-                $set('id_pembayaran', null);
-
-                return;
+            if (! $layanan) {
+                continue;
             }
 
-            // Satu baris untuk setiap pihak penerima.
-            foreach ($layanan->pihakPenerimas as $pihak) {
-                $layananRows[] = [
-                    'id_layanan' => $layanan->id_layanan,
-                    'id_pihak_penerima' => $pihak->id_pihak_penerima,
-                    'nama_layanan' => $layanan->nama_layanan,
-                    'nama_pihak_penerima' => $pihak->nama_pihak,
-                    'nominal_bagian' => null,
-                ];
-            }
+            $layananRows[] = [
+                'id_layanan' => $layanan->id_layanan,
+                'nama_layanan' => $layanan->nama_layanan,
+                'penerima' => [],
+            ];
         }
 
         $layananTambahanRows = [];
@@ -682,30 +734,13 @@ class PembagianPendapatanForm
                 continue;
             }
 
-            if ($layanan->pihakPenerimas->isEmpty()) {
-                Notification::make()
-                    ->warning()
-                    ->title('Pihak penerima belum tersedia')
-                    ->body('Pastikan layanan tambahan memiliki pihak penerima.')
-                    ->persistent()
-                    ->send();
-
-                $set('id_pembayaran', null);
-
-                return;
-            }
-
-            foreach ($layanan->pihakPenerimas as $pihak) {
-                $layananTambahanRows[] = [
-                    'id_layanan_tambahan' => $tambahan->id_layanan_tambahan,
-                    'id_layanan' => $layanan->id_layanan,
-                    'id_pihak_penerima' => $pihak->id_pihak_penerima,
-                    'nama_layanan' => $layanan->nama_layanan,
-                    'nama_pihak_penerima' => $pihak->nama_pihak,
-                    'jumlah' => $tambahan->jumlah,
-                    'nominal_bagian' => null,
-                ];
-            }
+            $layananTambahanRows[] = [
+                'id_layanan_tambahan' => $tambahan->id_layanan_tambahan,
+                'id_layanan' => $layanan->id_layanan,
+                'nama_layanan' => $layanan->nama_layanan,
+                'jumlah' => $tambahan->jumlah,
+                'penerima' => [],
+            ];
         }
 
         $totalDibayar = (float) $pemesanan->pembayarans
