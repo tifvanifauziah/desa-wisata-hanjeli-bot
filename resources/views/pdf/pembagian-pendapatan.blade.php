@@ -488,7 +488,7 @@
 <div class="footer">
     <table class="footer-table">
         <tr>
-            <td>Finjeli Hub | Desa Wisata</td>
+            <td>FINJELI | Desa Wisata</td>
             <td class="footer-right">
                 Dokumen laporan pembagian pendapatan
                 | {{ now()->locale('id')->translatedFormat('d F Y') }}
@@ -549,7 +549,7 @@
                 </td>
 
                 <td class="brand-cell">
-                    <div class="brand-name">Finjeli Hub</div>
+                    <div class="brand-name">FINJELI</div>
                     <div class="brand-subtitle">
                         Sistem Informasi Administrasi dan Pengelolaan Desa Wisata
                     </div>
@@ -866,7 +866,7 @@
     <div class="note">
         <strong>Catatan:</strong>
         Laporan ini merupakan dokumen rekapitulasi pembagian pendapatan
-        berdasarkan data yang tercatat pada sistem Finjeli Hub.
+        berdasarkan data yang tercatat pada sistem FINJELI.
         Harap memeriksa kembali rincian nominal dan pihak penerima
         sebelum menggunakan laporan ini sebagai dokumen administrasi.
     </div>

@@ -8,11 +8,11 @@
 
     <div class="siaga-brand-text">
         <h1 class="siaga-brand-title">
-            Finjeli Hub
+            FINJELI
         </h1>
 
         <p class="siaga-brand-subtitle">
-            SISTEM INFORMASI DESA WISATA
+            FINANCIAL AND IMPACT FOR HANJELI
         </p>
     </div>
 </div>
@@ -31,8 +31,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 40px;
-        height: 40px;
+        width: 55px;
+        height: 55px;
         flex-shrink: 0;
     }
 

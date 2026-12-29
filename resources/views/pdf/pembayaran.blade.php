@@ -200,7 +200,7 @@
                 @endif
             </td>
             <td>
-                <div class="brand">Finjeli Hub</div>
+                <div class="brand">FINJELI</div>
                 <div class="subtitle">
                     Sistem Informasi Administrasi dan Pengelolaan Desa Wisata
                 </div>
@@ -328,13 +328,13 @@
 
 <div class="note">
     <strong>Catatan:</strong>
-    Laporan ini dibuat secara otomatis melalui Finjeli Hub.
+    Laporan ini dibuat secara otomatis melalui FINJELI.
     Data pembayaran ditampilkan berdasarkan transaksi yang tercatat
     di dalam sistem.
 </div>
 
 <div class="footer">
-    Finjeli Hub &mdash; Dokumen Laporan Pembayaran
+    FINJELI &mdash; Dokumen Laporan Pembayaran
     <br>
     Dicetak pada {{ now()->translatedFormat('d F Y, H:i') }} WIB
 </div>
