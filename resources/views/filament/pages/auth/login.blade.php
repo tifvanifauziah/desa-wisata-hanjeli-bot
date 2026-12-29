@@ -44,7 +44,7 @@
                 <span>Powered by</span>
 
                 <img
-                    src="{{ asset('images/logoSiaga5.png') }}"
+                    src="{{ asset('images/Siaga5.png') }}"
                     alt="SIAga5"
                 >
             </div>
@@ -61,7 +61,7 @@
 
                     <div class="siaga-form-label">
                         <span class="siaga-status-dot"></span>
-                        SIAga5 Hub • ADMINISTRATION
+                        FINJELI • ADMINISTRATION
                     </div>
 
                     <h2>Masuk ke Akun</h2>
@@ -79,7 +79,7 @@
                 </div>
 
                 <div class="siaga-form-footer">
-                    <span>© {{ date('Y') }} SIAga5 Hub</span>
+                    <span>© {{ date('Y') }} FINJELI </span>
                     <span>•</span>
                     <span>All rights reserved</span>
                 </div>

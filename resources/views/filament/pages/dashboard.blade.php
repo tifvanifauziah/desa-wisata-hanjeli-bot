@@ -668,11 +668,6 @@
 
         {{-- LOGO SIAGA 5 --}}
 
-        <div class="dashboard-logo">
-            <img
-                src="{{ asset('images/logoSiaga5.png') }}"
-            >
-        </div>
 
     </div>
 
