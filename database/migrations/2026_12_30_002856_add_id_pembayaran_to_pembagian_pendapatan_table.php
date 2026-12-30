@@ -9,6 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('pembagian_pendapatan', function (Blueprint $table) {
+            $table->unsignedBigInteger('id_pembayaran')
+                ->after('id_pembagian');
+
             $table->foreign('id_pembayaran')
                 ->references('id_pembayaran')
                 ->on('pembayarans')
@@ -23,6 +26,7 @@ return new class extends Migration
         Schema::table('pembagian_pendapatan', function (Blueprint $table) {
             $table->dropForeign(['id_pembayaran']);
             $table->dropUnique(['id_pembayaran']);
+            $table->dropColumn('id_pembayaran');
         });
     }
 };
