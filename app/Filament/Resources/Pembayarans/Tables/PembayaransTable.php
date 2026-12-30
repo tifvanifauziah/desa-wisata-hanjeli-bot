@@ -157,15 +157,20 @@ class PembayaransTable
                 TextColumn::make('metode_ringkasan')
                     ->label('Metode Pembayaran')
                     ->state(function (Pembayaran $record) {
-                        return $record->pemesanan?->pembayarans
-                            ->filter(fn ($p) =>
-                                $p->status_pembayaran !== 'Menunggu Pembayaran'
-                                && filled($p->metode_pembayaran)
-                                && $p->metode_pembayaran !== 'Belum Dibayar'
-                            )
-                            ->sortByDesc('id_pembayaran')
-                            ->first()
-                            ?->metode_pembayaran ?? 'Belum Dibayar';
+                        $metodePembayaran = $record->pemesanan?->metode_pembayaran;
+
+                        if (blank($metodePembayaran) || $metodePembayaran === 'Belum Dibayar') {
+                            $metodePembayaran = $record->pemesanan?->pembayarans
+                                ->filter(fn ($p) =>
+                                    filled($p->metode_pembayaran)
+                                    && $p->metode_pembayaran !== 'Belum Dibayar'
+                                )
+                                ->sortByDesc('id_pembayaran')
+                                ->first()
+                                ?->metode_pembayaran;
+                        }
+
+                        return $metodePembayaran ?: 'Belum Dibayar';
                     })
                     ->badge()
                     ->color(fn (?string $state) => match ($state) {
@@ -441,7 +446,7 @@ class PembayaransTable
                     ->requiresConfirmation()
                     ->modalHeading('Verifikasi Pembayaran')
                     ->modalDescription(
-                        'Sistem akan memverifikasi transaksi terbaru yang menunggu verifikasi.'
+                        'Pastikan bukti pembayaran dan nominal sudah sesuai sebelum melanjutkan verifikasi.'
                     )
                     ->visible(fn (Pembayaran $record) =>
                         Auth::user()?->isAdmin()
@@ -507,9 +512,21 @@ class PembayaransTable
                                     );
                                 }
 
+                                // Metode pembayaran sudah dicatat saat pemesanan dibuat.
+                                // Salin ke pembayaran jika kolom pembayaran belum terisi.
+                                $metodePembayaran = $pemesanan->metode_pembayaran;
+
+                                if (
+                                    blank($metodePembayaran)
+                                    || $metodePembayaran === 'Belum Dibayar'
+                                ) {
+                                    $metodePembayaran = $pembayaran->metode_pembayaran;
+                                }
+
                                 $pembayaran->update([
                                     'id_user' => Auth::id(),
                                     'status_pembayaran' => 'Terverifikasi',
+                                    'metode_pembayaran' => $metodePembayaran,
                                     'tanggal_bayar' => now(),
                                     'alasan_penolakan' => null,
                                     'keterangan_penolakan' => null,

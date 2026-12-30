@@ -793,7 +793,7 @@ class TelegramBotController extends Controller
                     'inline_keyboard' => [
                         [[
                             'text' => '📱 Hubungi Pengelola Hanjeli',
-                            'url' => 'https://wa.me/6282219452383',
+                            'url' => 'https://wa.me/6285722182480',
                         ]],
                     ],
                 ];
