@@ -27,10 +27,10 @@ class PembayaranInfolist
         return $schema->components([
 
             /*
-            |--------------------------------------------------------------------------
-            | 1. RINCIAN PEMESANAN
-            |--------------------------------------------------------------------------
-            */
+             |--------------------------------------------------------------------------
+             | 1. RINCIAN PEMESANAN
+             |--------------------------------------------------------------------------
+             */
 
             Section::make('Rincian Pemesanan')
                 ->schema([
@@ -266,10 +266,10 @@ class PembayaranInfolist
                 ->columnSpanFull(),
 
             /*
-            |--------------------------------------------------------------------------
-            | 2. INFORMASI PEMBAYARAN
-            |--------------------------------------------------------------------------
-            */
+             |--------------------------------------------------------------------------
+             | 2. INFORMASI PEMBAYARAN
+             |--------------------------------------------------------------------------
+             */
 
             Section::make('Informasi Pembayaran')
                 ->schema([
@@ -304,9 +304,26 @@ class PembayaranInfolist
                                 })
                                 ->extraEntryWrapperAttributes($whiteBox),
 
-                            TextEntry::make('metode_pembayaran')
+                            TextEntry::make('metode_ringkasan')
                                 ->label('Metode Pembayaran')
-                                ->placeholder('-')
+                                ->getStateUsing(function ($record) {
+                                    return $record->pemesanan?->pembayarans
+                                        ?->filter(fn ($p) =>
+                                            $p->status_pembayaran !== 'Menunggu Pembayaran'
+                                            && filled($p->metode_pembayaran)
+                                            && $p->metode_pembayaran !== 'Belum Dibayar'
+                                        )
+                                        ?->sortByDesc('id_pembayaran')
+                                        ?->first()
+                                        ?->metode_pembayaran ?? 'Belum Dibayar';
+                                })
+                                ->badge()
+                                ->color(fn (?string $state) => match ($state) {
+                                    'Transfer Bank' => 'warning',
+                                    'QRIS', 'Qris' => 'success',
+                                    'Tunai' => 'info',
+                                    default => 'gray',
+                                })
                                 ->extraEntryWrapperAttributes($whiteBox),
 
                             TextEntry::make('nominal')

@@ -19,7 +19,6 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class PembagianPendapatansTable
 {
@@ -28,35 +27,14 @@ class PembagianPendapatansTable
         return $table
             ->columns([
 
-    
                 TextColumn::make('id_pembagian')
                     ->label('No.')
                     ->rowIndex(),
 
-       
-                TextColumn::make('id_pembayaran')
+                TextColumn::make('pembayaran.id_pembayaran')
                     ->label('ID Pembayaran')
-                    ->rowIndex()
-                    ->sortable(query: function (Builder $query, string $direction) {
-                        $subquery = DB::table('detail_pembagian_pendapatan as dp')
-                            ->join(
-                                'pembayarans as p',
-                                'p.id_pemesanan',
-                                '=',
-                                'dp.id_pemesanan'
-                            )
-                            ->whereColumn(
-                                'dp.id_pembagian',
-                                'pembagian_pendapatan.id_pembagian'
-                            )
-                            ->select('p.id_pembayaran')
-                            ->orderBy('p.id_pembayaran')
-                            ->limit(1);
+                    ->sortable(),
 
-                        $query->orderBy($subquery, $direction);
-                    }),
-
-                // PERIODE
                 TextColumn::make('periode')
                     ->label('Periode')
                     ->formatStateUsing(function ($state) {
@@ -75,7 +53,6 @@ class PembagianPendapatansTable
                     ->searchable()
                     ->sortable(),
 
-                // TOTAL PENDAPATAN
                 TextColumn::make('total_pendapatan')
                     ->label('Total Pendapatan')
                     ->formatStateUsing(fn ($state) => 'Rp ' . number_format(
@@ -86,7 +63,6 @@ class PembagianPendapatansTable
                     ))
                     ->sortable(),
 
-                // TOTAL ALOKASI
                 TextColumn::make('total_alokasi')
                     ->label('Total Alokasi')
                     ->state(fn ($record) => $record->detailPembagianPendapatan
@@ -100,7 +76,6 @@ class PembagianPendapatansTable
                     ))
                     ->color('success'),
 
-                // SISA ALOKASI
                 TextColumn::make('sisa_alokasi')
                     ->label('Sisa Alokasi')
                     ->state(function ($record) {
@@ -119,7 +94,6 @@ class PembagianPendapatansTable
                     ))
                     ->color(fn ($state) => (float) $state < 0 ? 'danger' : 'success'),
 
-                // TANGGAL PERHITUNGAN
                 TextColumn::make('tanggal_perhitungan')
                     ->label('Tanggal Perhitungan')
                     ->formatStateUsing(fn ($state) =>
@@ -133,7 +107,6 @@ class PembagianPendapatansTable
 
             ])
 
-            // FILTER PERIODE
             ->filters([
 
                 Filter::make('periode')
@@ -197,11 +170,8 @@ class PembagianPendapatansTable
 
             ])
 
-            // TOOLBAR TABEL
-            // DOWNLOAD PDF SEJAJAR DENGAN SEARCH
             ->toolbarActions([
 
-                // DOWNLOAD SEMUA PDF
                 Action::make('downloadAllPdf')
                     ->label('Download PDF')
                     ->icon('heroicon-o-document-arrow-down')
@@ -220,7 +190,6 @@ class PembagianPendapatansTable
                     })
                     ->openUrlInNewTab(),
 
-                // BULK DELETE - ADMIN
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->visible(fn () => Auth::user()?->isAdmin() ?? false),
@@ -228,10 +197,8 @@ class PembagianPendapatansTable
 
             ])
 
-            // AKSI PER BARIS
             ->recordActions([
 
-                // DOWNLOAD PDF SATUAN
                 Action::make('downloadPdf')
                     ->label('PDF')
                     ->icon('heroicon-o-document-arrow-down')
@@ -246,17 +213,13 @@ class PembagianPendapatansTable
 
                             $isMatch = false;
 
-                            // Jika item berupa Eloquent Model
                             if (
                                 is_object($item) &&
                                 method_exists($item, 'getKey')
                             ) {
                                 $isMatch = (string) $item->getKey()
                                     === (string) $record->getKey();
-                            }
-
-                            // Jika item berupa ID integer/string
-                            elseif (! is_object($item)) {
+                            } elseif (! is_object($item)) {
                                 $isMatch = (
                                     (string) $item === (string) $record->getKey()
                                     || (string) $key === (string) $record->getKey()
@@ -270,7 +233,6 @@ class PembagianPendapatansTable
                             $index++;
                         }
 
-                        // Offset berdasarkan halaman tabel
                         $page = $livewire->getTablePage();
                         $perPage = $livewire->getTableRecordsPerPage();
 
@@ -290,7 +252,6 @@ class PembagianPendapatansTable
                     })
                     ->openUrlInNewTab(),
 
-                // VIEW DETAIL
                 ViewAction::make()
                     ->label('View')
                     ->color('info')
@@ -298,7 +259,6 @@ class PembagianPendapatansTable
                     ->modalWidth('5xl')
                     ->schema([
 
-                        // INFORMASI PEMBAGIAN
                         Section::make('Informasi Pembagian')
                             ->description('Informasi periode dan pendapatan yang dibagikan.')
                             ->icon('heroicon-o-banknotes')
@@ -309,6 +269,10 @@ class PembagianPendapatansTable
                                     ->label('ID Pembagian')
                                     ->badge()
                                     ->color('gray'),
+
+                                TextEntry::make('pembayaran.id_pembayaran')
+                                    ->label('ID Pembayaran')
+                                    ->default('-'),
 
                                 TextEntry::make('bulan')
                                     ->label('Bulan')
@@ -344,7 +308,6 @@ class PembagianPendapatansTable
 
                             ]),
 
-                        // RINGKASAN ALOKASI
                         Section::make('Ringkasan Alokasi Pendapatan')
                             ->description('Ringkasan jumlah pendapatan yang telah dialokasikan.')
                             ->icon('heroicon-o-calculator')
@@ -386,25 +349,52 @@ class PembagianPendapatansTable
 
                             ]),
 
-                        // RINCIAN PEMBAGIAN
                         Section::make('Rincian Pembagian Pendapatan')
                             ->description('Daftar pemesanan, layanan, pihak penerima, dan nominal pembagian.')
                             ->icon('heroicon-o-clipboard-document-list')
                             ->schema([
 
-                                RepeatableEntry::make('detailPembagianPendapatan')
+                                RepeatableEntry::make('rincian_view')
                                     ->label('')
+                                    ->state(function ($record): array {
+                                        $record->loadMissing([
+                                            'detailPembagianPendapatan.pemesanan.wisatawan',
+                                            'detailPembagianPendapatan.pihakPenerima',
+                                            'pembayaran.pemesanan.wisatawan',
+                                        ]);
+
+                                        $pemesananFallback = $record->pembayaran?->pemesanan;
+
+                                        return $record->detailPembagianPendapatan
+                                            ->map(function ($detail) use ($pemesananFallback): array {
+                                                $pemesanan = $detail->pemesanan ?: $pemesananFallback;
+
+                                                return [
+                                                    'id_pemesanan' => $detail->id_pemesanan
+                                                        ?? $pemesanan?->id_pemesanan
+                                                        ?? '-',
+                                                    'nama_wisatawan' => $pemesanan?->wisatawan?->nama ?? '-',
+                                                    'nama_rombongan' => $pemesanan?->nama_rombongan ?? '-',
+                                                    'nama_layanan' => $detail->nama_layanan ?? '-',
+                                                    'nama_pihak_penerima' => $detail->nama_pihak_penerima
+                                                        ?: ($detail->pihakPenerima?->nama_pihak ?? '-'),
+                                                    'nominal_bagian' => $detail->nominal_bagian ?? 0,
+                                                ];
+                                            })
+                                            ->values()
+                                            ->all();
+                                    })
                                     ->columns(3)
                                     ->schema([
 
                                         TextEntry::make('id_pemesanan')
                                             ->label('ID Pemesanan'),
 
-                                        TextEntry::make('pemesanan.wisatawan.nama')
+                                        TextEntry::make('nama_wisatawan')
                                             ->label('Nama Wisatawan')
                                             ->default('-'),
 
-                                        TextEntry::make('pemesanan.nama_rombongan')
+                                        TextEntry::make('nama_rombongan')
                                             ->label('Nama Rombongan')
                                             ->default('-'),
 
@@ -429,7 +419,6 @@ class PembagianPendapatansTable
 
                             ]),
 
-                        // REKAP PIHAK PENERIMA
                         Section::make('Rekap Pembagian per Pihak Penerima')
                             ->description('Total nominal yang diterima oleh setiap pihak penerima.')
                             ->icon('heroicon-o-users')
@@ -438,21 +427,24 @@ class PembagianPendapatansTable
                                 RepeatableEntry::make('rekap_penerima')
                                     ->label('')
                                     ->state(function ($record) {
+                                        $record->loadMissing([
+                                            'detailPembagianPendapatan.pihakPenerima',
+                                        ]);
 
                                         return $record->detailPembagianPendapatan
-                                            ->groupBy(
-                                                fn ($detail) => $detail->id_pihak_penerima
-                                                    ?? 'tanpa-penerima'
-                                            )
+                                            ->groupBy(function ($detail) {
+                                                return $detail->id_pihak_penerima
+                                                    ?? ('nama:' . mb_strtolower(trim(
+                                                        (string) ($detail->nama_pihak_penerima ?? '')
+                                                    )));
+                                            })
                                             ->map(function ($details) {
+                                                $first = $details->first();
 
                                                 return [
-                                                    'nama_pihak_penerima' => $details->first()
-                                                        ->nama_pihak_penerima ?? '-',
-
-                                                    'total_diterima' => $details->sum(
-                                                        'nominal_bagian'
-                                                    ),
+                                                    'nama_pihak_penerima' => $first->nama_pihak_penerima
+                                                        ?: ($first->pihakPenerima?->nama_pihak ?? '-'),
+                                                    'total_diterima' => $details->sum('nominal_bagian'),
                                                 ];
                                             })
                                             ->values()
@@ -481,10 +473,8 @@ class PembagianPendapatansTable
 
                     ]),
 
-                // EDIT
                 EditAction::make(),
 
-                // DELETE
                 DeleteAction::make()
                     ->visible(fn () => Auth::user()?->isAdmin() ?? false),
 
@@ -493,7 +483,6 @@ class PembagianPendapatansTable
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
 
-            // CSS CLASS KHUSUS PEMBAGIAN PENDAPATAN
             ->extraAttributes([
                 'class' => 'pembagian-pendapatan-table',
             ]);

@@ -233,10 +233,10 @@
             align-items: center;
             justify-content: center;
 
-            width: 220px;
-            height: 220px;
+            width: 300px;
+            height: 300px;
 
-            margin-bottom: 20px;
+            margin-bottom: 10px;
         }
 
         .siaga-main-logo {
@@ -510,8 +510,8 @@
             }
 
             .siaga-logo-wrapper {
-                width: 175px;
-                height: 175px;
+                width: 220px;
+                height: 220px;
             }
 
             .siaga-right {
@@ -550,8 +550,8 @@
             }
 
             .siaga-logo-wrapper {
-                width: 125px;
-                height: 125px;
+                width: 160px;
+                height: 160px;
                 margin-bottom: 15px;
             }
 
@@ -618,8 +618,8 @@
             }
 
             .siaga-logo-wrapper {
-                width: 110px;
-                height: 110px;
+                width: 140px;
+                height: 140px;
             }
 
             .siaga-powered {
