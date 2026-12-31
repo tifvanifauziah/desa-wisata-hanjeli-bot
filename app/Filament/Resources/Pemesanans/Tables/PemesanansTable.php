@@ -49,7 +49,11 @@ class PemesanansTable
 
                 TextColumn::make('nama_rombongan')
                     ->label('Nama Rombongan')
-                    ->searchable(),
+                    ->searchable()
+                    ->limit(30)
+                    ->tooltip(fn (?string $state): ?string =>
+                        filled($state) && mb_strlen($state) > 30 ? $state : null
+                    ),
 
                 TextColumn::make('jadwalKunjungan.tanggal')
                     ->label('Tanggal Kunjungan')
@@ -633,7 +637,13 @@ class PemesanansTable
 
                             return $pemesanan->refresh();
                         });
-                    }),
+                    })
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil')
+                            ->body('Data berhasil diperbarui.')
+                    ),
 
                 // 5. DELETE
                 DeleteAction::make()
@@ -654,7 +664,13 @@ class PemesanansTable
 
                             $action->halt();
                         }
-                    }),
+                    })
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil Dihapus')
+                            ->body('Data pemesanan berhasil dihapus.')
+                    ),
             ])
 
             ->toolbarActions([

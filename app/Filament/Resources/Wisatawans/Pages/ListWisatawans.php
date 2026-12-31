@@ -10,9 +10,7 @@ use Filament\Support\Enums\Width;
 class ListWisatawans extends ListRecords
 {
     protected static string $resource = WisatawanResource::class;
-
-    protected Width|string|null $maxContentWidth = Width::Full;
-
+    protected Width|string|null $maxContentWidth = Width::FiveExtraLarge;
     protected function getHeaderActions(): array
     {
         return [

@@ -10,7 +10,7 @@ use Filament\Support\Enums\Width;
 class ListIndikatorSdgs extends ListRecords
 {
     protected static string $resource = IndikatorSdgResource::class;
-    protected Width|string|null $maxContentWidth = Width::Full;
+    protected Width|string|null $maxContentWidth = Width::FiveExtraLarge;
     protected function getHeaderActions(): array
     {
         return [

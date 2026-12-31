@@ -11,7 +11,7 @@ class ListPemesanans extends ListRecords
 {
     protected static string $resource = PemesananResource::class;
 
-    protected Width|string|null $maxContentWidth = Width::Full;
+    protected Width|string|null $maxContentWidth = Width::FiveExtraLarge;   
 
     protected function getHeaderActions(): array
     {

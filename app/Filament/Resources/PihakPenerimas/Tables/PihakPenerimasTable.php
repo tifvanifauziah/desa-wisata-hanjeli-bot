@@ -9,6 +9,7 @@ use Filament\Actions\ViewAction;
 use Filament\Actions\DeleteAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Filament\Notifications\Notification;
 
 class PihakPenerimasTable
 {
@@ -23,6 +24,10 @@ class PihakPenerimasTable
 
                 TextColumn::make('nama_pihak')
                     ->label('Nama Pihak Penerima')
+                    ->wrap()
+                    ->extraAttributes([
+                        'style' => 'max-width: 300px; overflow-wrap: anywhere; white-space: normal;',
+                    ])
                     ->searchable()
                     ->sortable(),
 
@@ -51,10 +56,22 @@ class PihakPenerimasTable
                     ->modalCancelActionLabel('Tutup'),
 
                 EditAction::make()
-                    ->label('Edit'),
+                    ->label('Edit')
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil')
+                            ->body('Data berhasil diperbarui.')
+                    ),
 
                 DeleteAction::make()
-                    ->label('Delete'),
+                    ->label('Delete')
+                        ->successNotificationTitle('Berhasil Dihapus')
+                        ->successNotification(
+                    Notification::make()
+                        ->success()
+                        ->title('Berhasil Dihapus')
+                        ->body('Data berhasil dihapus.')),
 
             ])
 

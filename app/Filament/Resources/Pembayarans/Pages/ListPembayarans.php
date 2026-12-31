@@ -12,7 +12,7 @@ class ListPembayarans extends ListRecords
 {
     protected static string $resource = PembayaranResource::class;
 
-    protected Width|string|null $maxContentWidth = Width::Full;
+    protected Width|string|null $maxContentWidth = Width::FiveExtraLarge;   
 
     protected function getHeaderActions(): array
     {

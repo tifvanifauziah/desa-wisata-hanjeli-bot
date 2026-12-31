@@ -7,6 +7,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Tables\Filters\Filter;
@@ -106,9 +107,21 @@ class WisatawansTable
                     ->label('View')
                     ->color('info'),
 
-                EditAction::make(),
+                EditAction::make()
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil')
+                            ->body('Data berhasil diperbarui.')
+                    ),
 
-                DeleteAction::make(),
+                DeleteAction::make()
+                        ->successNotificationTitle('Berhasil Dihapus')
+                        ->successNotification(
+                    Notification::make()
+                        ->success()
+                        ->title('Berhasil Dihapus')
+                        ->body('Data berhasil dihapus.')),
             ])
 
             ->toolbarActions([

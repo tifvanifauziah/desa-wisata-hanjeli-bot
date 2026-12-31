@@ -13,7 +13,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Support\RawJs;
 
 class LayananForm
 {
@@ -32,21 +31,26 @@ class LayananForm
                         ->maxLength(255)
                         ->unique(ignoreRecord: true),
 
+                    // Harga Layanan
                     TextInput::make('harga')
                         ->label('Harga Layanan (Rp)')
                         ->placeholder('Masukkan harga layanan')
                         ->prefix('Rp')
-                        ->mask(RawJs::make(<<<'JS'
-                            $money($input, ',', '.', 0)
-                        JS))
-                        ->stripCharacters('.')
-                        ->numeric()
                         ->minValue(0)
                         ->nullable()
+                        ->formatStateUsing(fn ($state) => filled($state)
+                            ? number_format((float) $state, 0, ',', '.')
+                            : null
+                        )
+                        ->dehydrateStateUsing(fn ($state) => filled($state)
+                            ? (int) str_replace('.', '', $state)
+                            : null
+                        )
                         ->helperText(
-                            'Kosongkan jika harga layanan belum ditentukan atau layanan tidak dikenakan biaya.'
+                            'Masukkan nominal harga. Contoh: 20.000. Kosongkan jika layanan tidak dikenakan biaya.'
                         ),
 
+                    // Satuan Harga
                     Select::make('id_satuan_harga')
                         ->label('Satuan Harga')
                         ->options(
@@ -65,7 +69,7 @@ class LayananForm
                                 ->label('Nama Satuan Harga')
                                 ->placeholder('Contoh: Per Orang')
                                 ->required()
-                                ->maxLength(100)
+                                ->maxLength(50)
                                 ->rules([
                                     'unique:satuan_hargas,nama_satuan',
                                 ]),
@@ -78,7 +82,7 @@ class LayananForm
                                 ->label('Nama Satuan Harga')
                                 ->placeholder('Masukkan nama satuan harga')
                                 ->required()
-                                ->maxLength(100),
+                                ->maxLength(50),
                         ])
                         ->updateOptionUsing(function (array $data, $state): void {
                             $satuan = SatuanHarga::find($state);
@@ -152,14 +156,17 @@ class LayananForm
                                         ->send();
                                 })
                         )
-                        ->helperText('Pilih satuan harga.'),
+                        ->helperText('Pilih satuan harga.')
+                        ->columnSpanFull(),
 
+                    // Kategori Layanan
                     Select::make('id_kategori_layanan')
                         ->label('Kategori Layanan')
                         ->relationship(
                             name: 'kategoriLayanan',
                             titleAttribute: 'nama_kategori'
                         )
+                        ->native(false)
                         ->searchable()
                         ->preload()
                         ->required()
@@ -236,7 +243,8 @@ class LayananForm
                                         ->success()
                                         ->send();
                                 })
-                        ),
+                        )
+                        ->columnSpanFull(),
 
                 ])
                 ->columns(2)

@@ -11,7 +11,7 @@ use Filament\Support\Enums\Width;
 class ListPengukuranSdgs extends ListRecords
 {
     protected static string $resource = PengukuranSdgResource::class;
-    protected Width|string|null $maxContentWidth = Width::Full;
+    protected Width|string|null $maxContentWidth = Width::FiveExtraLarge;
     protected function getHeaderActions(): array
     {
         return [

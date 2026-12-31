@@ -67,6 +67,7 @@ class PihakPenerimaForm
                 ->native(false)
                 ->searchable()
                 ->preload()
+                ->columnSpanFull()
 
                 // ======================================
                 // TAMBAH JENIS PIHAK

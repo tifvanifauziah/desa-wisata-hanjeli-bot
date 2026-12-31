@@ -228,6 +228,7 @@ class PemesananForm
         $durasi = max(1, (int) $paket->durasi);
 
         $jadwals = JadwalKunjungan::query()
+            ->whereDate('tanggal', '>=', now()->toDateString())
             ->orderBy('tanggal')
             ->get()
             ->keyBy(fn ($jadwal) => Carbon::parse(
@@ -424,7 +425,10 @@ class PemesananForm
 
                     TextInput::make('nama_rombongan')
                         ->label('Nama Rombongan')
-                        ->maxLength(255)
+                        ->maxLength(100)
+                        ->validationMessages([
+                            'max' => 'Nama rombongan maksimal 100 karakter.',
+                        ])
                         ->columnSpanFull(),
 
                 ])

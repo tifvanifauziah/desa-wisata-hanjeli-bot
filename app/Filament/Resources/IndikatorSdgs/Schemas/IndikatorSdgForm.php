@@ -134,7 +134,8 @@ class IndikatorSdgForm
                         ->afterStateUpdated(function (SchemaSet $set) {
                             $set('tujuan_sdg', null);
                         })
-                        ->searchable(),
+                        ->searchable()
+                        ->columnSpanFull(),
 
                     // TUJUAN SDGS
                     Select::make('tujuan_sdg')
@@ -258,7 +259,8 @@ class IndikatorSdgForm
                                 })
                         )
                         ->searchable()
-                        ->required(),
+                        ->required()
+                        ->columnSpanFull(),
 
                     Select::make('id_satuan')
                         ->label('Satuan')
@@ -337,7 +339,8 @@ class IndikatorSdgForm
                         )
                         ->searchable()
                         ->preload()
-                        ->required(),
+                        ->required()
+                        ->columnSpanFull(),
 
                 ])
                 ->columns(2)

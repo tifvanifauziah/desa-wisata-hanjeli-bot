@@ -20,7 +20,7 @@ class ListHasilPrediksiSdgs extends Page
 {
     protected static string $resource = HasilPrediksiSdgResource::class;
     protected string $view = 'filament.pages.list-hasil-prediksi-sdgs';
-    protected Width|string|null $maxContentWidth = Width::Full;
+    protected Width|string|null $maxContentWidth = Width::FiveExtraLarge;
     protected function getHeaderActions(): array
     {
         return [

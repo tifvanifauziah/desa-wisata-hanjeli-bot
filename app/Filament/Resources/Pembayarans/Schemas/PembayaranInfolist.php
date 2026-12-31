@@ -328,7 +328,9 @@ class PembayaranInfolist
 
                             TextEntry::make('nominal')
                                 ->label('Nominal Pembayaran')
-                                ->money('IDR', locale: 'id')
+                                ->formatStateUsing(fn ($state) => $state !== null
+                                    ? 'Rp ' . number_format((float) $state, 0, ',', '.')
+                                    : '-')
                                 ->extraEntryWrapperAttributes($whiteBox),
 
                             ImageEntry::make('bukti_pembayaran')

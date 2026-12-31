@@ -107,6 +107,12 @@ class PembayaransTable
                 TextColumn::make('pemesanan.nama_rombongan')
                     ->label('Nama Rombongan')
                     ->placeholder('-')
+                    ->limit(30)
+                    ->tooltip(fn (Pembayaran $record): ?string =>
+                        filled($record->pemesanan?->nama_rombongan)
+                            ? $record->pemesanan->nama_rombongan
+                            : null
+                    )
                     ->searchable(),
 
                 TextColumn::make('total_tagihan')
@@ -414,8 +420,12 @@ class PembayaransTable
                 EditAction::make()
                     ->visible(fn () =>
                         Auth::user()?->isAdmin() ?? false
-                    ),
-
+                    )
+                       ->successNotification(
+                            Notification::make()
+                                ->success()
+                                ->title('Berhasil')
+                        ->body('Data berhasil diperbarui.')),
                 // DELETE PEMBAYARAN
                 DeleteAction::make()
                     ->visible(fn () =>
@@ -434,7 +444,13 @@ class PembayaransTable
 
                             $action->halt();
                         }
-                    }),
+                    })
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil Dihapus')
+                            ->body('Data pembayaran berhasil dihapus.')
+                    ),
 
                 // VERIFIKASI PEMBAYARAN OTOMATIS
                 Action::make('verifikasi')
