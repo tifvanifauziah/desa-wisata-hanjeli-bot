@@ -136,6 +136,10 @@ class PaketWisatasTable
                 TextColumn::make('nama_paket')
                     ->label('Nama Paket Wisata')
                     ->width('170px')
+                    ->limit(30)
+                    ->tooltip(fn (PaketWisata $record): string =>
+                        (string) $record->nama_paket
+                    )
                     ->wrap()
                     ->searchable()
                     ->sortable(),
