@@ -97,7 +97,10 @@ class PembayaransTable
                 // NOMOR URUT OTOMATIS
                 TextColumn::make('id_pemesanan')
                     ->label('No.')
-                    ->rowIndex(),
+                    ->rowIndex()
+                    ->sortable(query: fn (Builder $query, string $direction) =>
+                        $query->reorder('id_pemesanan', $direction)
+                    ),
 
                 TextColumn::make('pemesanan.wisatawan.nama')
                     ->label('Nama Pemesan')
