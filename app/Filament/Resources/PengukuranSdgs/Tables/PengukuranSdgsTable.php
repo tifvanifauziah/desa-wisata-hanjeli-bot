@@ -206,12 +206,13 @@ class PengukuranSdgsTable
                 // HAPUS
                 DeleteAction::make()
                     ->label('Hapus')
-                        ->successNotificationTitle('Berhasil Dihapus')
-                        ->successNotification(
-                    Notification::make()
-                        ->success()
-                        ->title('Berhasil Dihapus')
-                        ->body('Data berhasil dihapus.')),
+                    ->successNotificationTitle('Berhasil Dihapus')
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil Dihapus')
+                            ->body('Data berhasil dihapus.')
+                    ),
 
             ])
 
@@ -226,7 +227,7 @@ class PengukuranSdgsTable
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
             ->extraAttributes([
-                'class' => 'rekening-table',
+                'class' => 'pengukuran-sdgs-table',
             ]);
     }
 }

@@ -1360,6 +1360,324 @@ class AdminPanelProvider extends PanelProvider
                             word-break: normal !important;
                         }
 
+
+                        /* =====================================
+                           LAYOUT KHUSUS TABEL PAKET WISATA
+                           Lebarkan kolom agar header tidak terpotong
+                           dan teks tabel lebih nyaman dibaca.
+                        ===================================== */
+
+                        .paket-wisata-table .fi-ta-content {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            overflow-x: auto !important;
+                            overflow-y: hidden !important;
+                        }
+
+                        .paket-wisata-table table.fi-ta-table {
+                            width: max-content !important;
+                            min-width: 1100px !important;
+                            max-width: none !important;
+                            table-layout: auto !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th,
+                        .paket-wisata-table .fi-ta-table td {
+                            vertical-align: middle !important;
+                            white-space: normal !important;
+                            overflow-wrap: break-word !important;
+                            word-break: normal !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th:first-child,
+                        .paket-wisata-table .fi-ta-table td:first-child {
+                            width: 48px !important;
+                            min-width: 48px !important;
+                            max-width: 48px !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th:nth-child(2),
+                        .paket-wisata-table .fi-ta-table td:nth-child(2) {
+                            width: 55px !important;
+                            min-width: 55px !important;
+                            max-width: 55px !important;
+                            text-align: center !important;
+                            white-space: nowrap !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th:nth-child(3),
+                        .paket-wisata-table .fi-ta-table td:nth-child(3) {
+                            width: 160px !important;
+                            min-width: 160px !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th:nth-child(4),
+                        .paket-wisata-table .fi-ta-table td:nth-child(4) {
+                            width: 210px !important;
+                            min-width: 210px !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th:nth-child(5),
+                        .paket-wisata-table .fi-ta-table td:nth-child(5) {
+                            width: 150px !important;
+                            min-width: 150px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th:nth-child(6),
+                        .paket-wisata-table .fi-ta-table td:nth-child(6) {
+                            width: 100px !important;
+                            min-width: 100px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th:nth-child(7),
+                        .paket-wisata-table .fi-ta-table td:nth-child(7) {
+                            width: 190px !important;
+                            min-width: 190px !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-table th:last-child,
+                        .paket-wisata-table .fi-ta-table td:last-child {
+                            width: 190px !important;
+                            min-width: 190px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        .paket-wisata-table .fi-ta-actions,
+                        .paket-wisata-table .fi-ta-actions * {
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                            word-break: normal !important;
+                        }
+
+
+                        /* =====================================
+                           FINAL OVERRIDE - PEMBAGIAN PENDAPATAN
+                           Override aturan global tabel yang sebelumnya
+                           mematikan scroll horizontal.
+                        ===================================== */
+
+                        .pembagian-pendapatan-table {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            min-width: 0 !important;
+                        }
+
+                        .pembagian-pendapatan-table .fi-ta-ctn {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            min-width: 0 !important;
+                        }
+
+                        .pembagian-pendapatan-table .fi-ta-content {
+                            display: block !important;
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            min-width: 0 !important;
+                            overflow-x: auto !important;
+                            overflow-y: hidden !important;
+                            -webkit-overflow-scrolling: touch !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table {
+                            display: table !important;
+                            width: max-content !important;
+                            min-width: 1250px !important;
+                            max-width: none !important;
+                            table-layout: auto !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th,
+                        .pembagian-pendapatan-table table.fi-ta-table td {
+                            min-width: 0 !important;
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                            word-break: normal !important;
+                            vertical-align: middle !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:nth-child(1),
+                        .pembagian-pendapatan-table table.fi-ta-table td:nth-child(1) {
+                            width: 48px !important;
+                            min-width: 48px !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:nth-child(2),
+                        .pembagian-pendapatan-table table.fi-ta-table td:nth-child(2) {
+                            width: 55px !important;
+                            min-width: 55px !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:nth-child(3),
+                        .pembagian-pendapatan-table table.fi-ta-table td:nth-child(3) {
+                            width: 135px !important;
+                            min-width: 135px !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:nth-child(4),
+                        .pembagian-pendapatan-table table.fi-ta-table td:nth-child(4) {
+                            width: 145px !important;
+                            min-width: 145px !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:nth-child(5),
+                        .pembagian-pendapatan-table table.fi-ta-table td:nth-child(5) {
+                            width: 175px !important;
+                            min-width: 175px !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:nth-child(6),
+                        .pembagian-pendapatan-table table.fi-ta-table td:nth-child(6) {
+                            width: 165px !important;
+                            min-width: 165px !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:nth-child(7),
+                        .pembagian-pendapatan-table table.fi-ta-table td:nth-child(7) {
+                            width: 165px !important;
+                            min-width: 165px !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:nth-child(8),
+                        .pembagian-pendapatan-table table.fi-ta-table td:nth-child(8) {
+                            width: 175px !important;
+                            min-width: 175px !important;
+                        }
+
+                        .pembagian-pendapatan-table table.fi-ta-table th:last-child,
+                        .pembagian-pendapatan-table table.fi-ta-table td:last-child {
+                            width: 210px !important;
+                            min-width: 210px !important;
+                        }
+
+                        .pembagian-pendapatan-table .fi-ta-actions,
+                        .pembagian-pendapatan-table .fi-ta-actions * {
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                            word-break: normal !important;
+                        }
+
+
+
+                        /* =====================================
+                           KHUSUS TABEL PENGUKURAN SDGs
+                           Scroll horizontal + lebar kolom stabil.
+                           Aturan ini diletakkan paling akhir agar
+                           mengalahkan CSS layout tabel global.
+                        ===================================== */
+
+                        .pengukuran-sdgs-table,
+                        .pengukuran-sdgs-table .fi-ta-ctn {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            min-width: 0 !important;
+                        }
+
+                        .pengukuran-sdgs-table .fi-ta-content {
+                            display: block !important;
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            overflow-x: auto !important;
+                            overflow-y: hidden !important;
+                            -webkit-overflow-scrolling: touch !important;
+                        }
+
+                        .pengukuran-sdgs-table table.fi-ta-table {
+                            width: max-content !important;
+                            min-width: 1150px !important;
+                            max-width: none !important;
+                            table-layout: auto !important;
+                        }
+
+                        .pengukuran-sdgs-table table.fi-ta-table th,
+                        .pengukuran-sdgs-table table.fi-ta-table td {
+                            vertical-align: middle !important;
+                            white-space: normal !important;
+                            word-break: normal !important;
+                            overflow-wrap: break-word !important;
+                        }
+
+                        /* Checkbox */
+                        .pengukuran-sdgs-table table.fi-ta-table th:first-child,
+                        .pengukuran-sdgs-table table.fi-ta-table td:first-child {
+                            width: 48px !important;
+                            min-width: 48px !important;
+                            max-width: 48px !important;
+                        }
+
+                        /* No. */
+                        .pengukuran-sdgs-table table.fi-ta-table th:nth-child(2),
+                        .pengukuran-sdgs-table table.fi-ta-table td:nth-child(2) {
+                            width: 55px !important;
+                            min-width: 55px !important;
+                            max-width: 55px !important;
+                            text-align: center !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* Indikator SDGs */
+                        .pengukuran-sdgs-table table.fi-ta-table th:nth-child(3),
+                        .pengukuran-sdgs-table table.fi-ta-table td:nth-child(3) {
+                            width: 210px !important;
+                            min-width: 210px !important;
+                        }
+
+                        /* Jenis Periode */
+                        .pengukuran-sdgs-table table.fi-ta-table th:nth-child(4),
+                        .pengukuran-sdgs-table table.fi-ta-table td:nth-child(4) {
+                            width: 135px !important;
+                            min-width: 135px !important;
+                        }
+
+                        /* Bulan: jangan pecah kata Desember per huruf */
+                        .pengukuran-sdgs-table table.fi-ta-table th:nth-child(5),
+                        .pengukuran-sdgs-table table.fi-ta-table td:nth-child(5) {
+                            width: 125px !important;
+                            min-width: 125px !important;
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                        }
+
+                        /* Tahun */
+                        .pengukuran-sdgs-table table.fi-ta-table th:nth-child(6),
+                        .pengukuran-sdgs-table table.fi-ta-table td:nth-child(6) {
+                            width: 100px !important;
+                            min-width: 100px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* Nilai */
+                        .pengukuran-sdgs-table table.fi-ta-table th:nth-child(7),
+                        .pengukuran-sdgs-table table.fi-ta-table td:nth-child(7) {
+                            width: 160px !important;
+                            min-width: 160px !important;
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                        }
+
+                        /* Keterangan */
+                        .pengukuran-sdgs-table table.fi-ta-table th:nth-child(8),
+                        .pengukuran-sdgs-table table.fi-ta-table td:nth-child(8) {
+                            width: 250px !important;
+                            min-width: 250px !important;
+                        }
+
+                        /* Aksi */
+                        .pengukuran-sdgs-table table.fi-ta-table th:last-child,
+                        .pengukuran-sdgs-table table.fi-ta-table td:last-child {
+                            width: 190px !important;
+                            min-width: 190px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        .pengukuran-sdgs-table .fi-ta-actions,
+                        .pengukuran-sdgs-table .fi-ta-actions * {
+                            white-space: nowrap !important;
+                            word-break: normal !important;
+                            overflow-wrap: normal !important;
+                        }
+
                     </style>
                 '
             )
