@@ -7,6 +7,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -19,20 +20,28 @@ class RekeningsTable
             ->columns([
                 TextColumn::make('id_rekening')
                     ->label('No.')
-                    ->sortable(),
+                    ->rowIndex()
+                    ->width('65px')
+                    ->wrap(false),
 
                 TextColumn::make('nama_bank')
                     ->label('Nama Bank')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->width('130px')
+                    ->wrap(false),
 
                 TextColumn::make('nomor_rekening')
                     ->label('Nomor Rekening')
-                    ->searchable(),
+                    ->searchable()
+                    ->width('170px')
+                    ->wrap(false),
 
                 TextColumn::make('atas_nama')
                     ->label('Atas Nama')
-                    ->searchable(),
+                    ->searchable()
+                    ->width('160px')
+                    ->wrap(false),
 
                 TextColumn::make('status')
                     ->label('Status')
@@ -41,15 +50,18 @@ class RekeningsTable
                         'Aktif' => 'success',
                         'Tidak Aktif' => 'danger',
                         default => 'gray',
-                    }),
+                    })
+                    ->width('100px')
+                    ->wrap(false),
 
                 TextColumn::make('created_at')
                     ->label('Tanggal Dibuat')
                     ->dateTime('d M Y H:i')
-                    ->sortable(),
+                    ->sortable()
+                    ->width('180px')
+                    ->wrap(false),
             ])
 
-            // FILTER STATUS REKENING
             ->filters([
                 SelectFilter::make('status')
                     ->label('Status Rekening')
@@ -59,29 +71,37 @@ class RekeningsTable
                     ]),
             ])
 
-            // AKSI PER DATA
             ->recordActions([
                 ViewAction::make()
                     ->label('View')
                     ->color('info'),
 
-                EditAction::make(),
+                EditAction::make()
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil')
+                            ->body('Data berhasil diperbarui.')
+                    ),
 
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil Dihapus')
+                            ->body('Data berhasil dihapus.')
+                    ),
             ])
 
-            // AKSI DATA TERPILIH
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ])
 
-            // PAGINATION
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
 
-            // CLASS KHUSUS TABEL REKENING
             ->extraAttributes([
                 'class' => 'rekening-table',
             ]);

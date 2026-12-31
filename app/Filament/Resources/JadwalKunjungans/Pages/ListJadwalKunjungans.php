@@ -11,7 +11,7 @@ class ListJadwalKunjungans extends ListRecords
 {
     protected static string $resource = JadwalKunjunganResource::class;
 
-    protected Width|string|null $maxContentWidth = Width::Full;
+    protected Width|string|null $maxContentWidth = Width::FiveExtraLarge;
 
     protected function getHeaderActions(): array
     {

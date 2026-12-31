@@ -39,6 +39,18 @@ class CreatePemesanan extends CreateRecord
                 ]);
             }
 
+            // Nama rombongan dibatasi maksimal 100 karakter agar sesuai
+            // dengan batas input dan mencegah error data terlalu panjang.
+            $namaRombongan = trim((string) ($data['nama_rombongan'] ?? ''));
+
+            if (mb_strlen($namaRombongan) > 100) {
+                throw ValidationException::withMessages([
+                    'nama_rombongan' => 'Nama rombongan maksimal 100 karakter.',
+                ]);
+            }
+
+            $namaRombongan = $namaRombongan !== '' ? $namaRombongan : null;
+
             $metodePembayaran = $data['metode_pembayaran'] ?? null;
 
             $metodePembayaranValid = [
@@ -243,7 +255,7 @@ class CreatePemesanan extends CreateRecord
 
             $pemesanan = Pemesanan::create([
                 'id_wisatawan' => $wisatawan->id_wisatawan,
-                'nama_rombongan' => $data['nama_rombongan'] ?? null,
+                'nama_rombongan' => $namaRombongan,
                 'id_jadwal' => $jadwals->first()->id_jadwal,
                 'id_paket' => $paket->id_paket,
                 'tanggal_pesan' => $data['tanggal_pesan'],

@@ -10,6 +10,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -34,24 +35,32 @@ class MitrasTable
 
                 TextColumn::make('id_mitra')
                     ->label('No.')
-                    ->rowIndex(),
+                    ->rowIndex()
+                    ->width('65px')
+                    ->wrap(false),
 
                 TextColumn::make('nama_mitra')
                     ->label('Nama Mitra')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->width('170px')
+                    ->wrap(false),
 
                 TextColumn::make('jenisMitra.nama_jenis_mitra')
                     ->label('Jenis Mitra')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->width('150px')
+                    ->wrap(false),
 
                 TextColumn::make('periode_mulai')
                     ->label('Periode Mulai')
                     ->formatStateUsing(
                         fn ($state) => self::formatTanggal($state)
                     )
-                    ->sortable(),
+                    ->sortable()
+                    ->width('160px')
+                    ->wrap(false),
 
                 TextColumn::make('periode_selesai')
                     ->label('Periode Selesai')
@@ -60,7 +69,9 @@ class MitrasTable
                             ? self::formatTanggal($state)
                             : 'Belum ditentukan'
                     )
-                    ->sortable(),
+                    ->sortable()
+                    ->width('170px')
+                    ->wrap(false),
 
                 TextColumn::make('status_kerja_sama')
                     ->label('Status Kerja Sama')
@@ -70,7 +81,9 @@ class MitrasTable
                         'Tidak Aktif' => 'warning',
                         'Berakhir' => 'danger',
                         default => 'gray',
-                    }),
+                    })
+                    ->width('140px')
+                    ->wrap(false),
 
             ])
 
@@ -147,10 +160,22 @@ class MitrasTable
                 EditAction::make()
                     ->label('Edit')
                     ->modalHeading('Edit Mitra')
-                    ->modalWidth('2xl'),
+                    ->modalWidth('2xl')
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil')
+                            ->body('Data berhasil diperbarui.')
+                    ),
 
                 DeleteAction::make()
-                    ->label('Delete'),
+                    ->label('Delete')
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil Dihapus')
+                            ->body('Data berhasil dihapus.')
+                    ),
 
             ])
 
@@ -162,8 +187,9 @@ class MitrasTable
 
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(10)
+
             ->extraAttributes([
-                'class' => 'paket-wisata-table',
+                'class' => 'mitra-table',
             ]);
     }
 }

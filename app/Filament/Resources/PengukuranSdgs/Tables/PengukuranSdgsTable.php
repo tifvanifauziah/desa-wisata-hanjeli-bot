@@ -11,6 +11,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -194,11 +195,23 @@ class PengukuranSdgsTable
                         ]);
 
                         return $record;
-                    }),
+                    })
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil')
+                            ->body('Data berhasil diperbarui.')
+                    ),
 
                 // HAPUS
                 DeleteAction::make()
-                    ->label('Hapus'),
+                    ->label('Hapus')
+                        ->successNotificationTitle('Berhasil Dihapus')
+                        ->successNotification(
+                    Notification::make()
+                        ->success()
+                        ->title('Berhasil Dihapus')
+                        ->body('Data berhasil dihapus.')),
 
             ])
 

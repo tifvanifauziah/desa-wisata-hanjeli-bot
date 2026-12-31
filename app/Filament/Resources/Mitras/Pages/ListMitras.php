@@ -10,7 +10,7 @@ use Filament\Support\Enums\Width;
 class ListMitras extends ListRecords
 {
     protected static string $resource = MitraResource::class;
-        protected Width|string|null $maxContentWidth = Width::Full;
+    protected Width|string|null $maxContentWidth = Width::FiveExtraLarge;
     protected function getHeaderActions(): array
     {
         return [

@@ -28,6 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->maxContentWidth('7xl')
             ->darkMode(false)
             ->login(Login::class)
             ->brandLogo(fn () => view('filament.components.brand'))
@@ -401,39 +402,8 @@ class AdminPanelProvider extends PanelProvider
                             max-width: none !important;
                         }
 
-                        /* =====================================
-                           MEMPERLEBAR HALAMAN TABEL
-                        ===================================== */
+                        /* Lebar halaman mengikuti maxContentWidth panel */
 
-                        body:has(.pemesanan-table) .fi-page,
-                        body:has(.users-table) .fi-page,
-                        body:has(.pihak-penerima-table) .fi-page,
-                        body:has(.paket-wisata-table) .fi-page,
-                        body:has(.layanan-table) .fi-page,
-                        body:has(.indikator-sdgs-table) .fi-page,
-                        body:has(.rekening-table) .fi-page,
-                        body:has(.jadwal-kunjungan-table) .fi-page,
-                        body:has(.wisatawan-table) .fi-page,
-                        body:has(.pengukuran-sdgs-table) .fi-page,
-                        body:has(:is(.pembayaran-table, .pembagian-pendapatan-table)) .fi-page {
-                            width: 100% !important;
-                            max-width: none !important;
-                        }
-
-                        body:has(.pemesanan-table) .fi-page-content,
-                        body:has(.users-table) .fi-page-content,
-                        body:has(.pihak-penerima-table) .fi-page-content,
-                        body:has(.paket-wisata-table) .fi-page-content,
-                        body:has(.layanan-table) .fi-page-content,
-                        body:has(.indikator-sdgs-table) .fi-page-content,
-                        body:has(.rekening-table) .fi-page-content,
-                        body:has(.jadwal-kunjungan-table) .fi-page-content,
-                        body:has(.wisatawan-table) .fi-page-content,
-                        body:has(.pengukuran-sdgs-table) .fi-page-content,
-                        body:has(:is(.pembayaran-table, .pembagian-pendapatan-table)) .fi-page-content {
-                            width: 100% !important;
-                            max-width: none !important;
-                        }
 
                         /* =====================================
                            HEADER KOLOM TABEL TEAL
@@ -936,6 +906,458 @@ class AdminPanelProvider extends PanelProvider
                                 #E1EFF0 68%,
                                 #EEE8F5 100%
                             ) !important;
+                        }
+
+                        /* =====================================
+                           MODAL CREATE / EDIT / VIEW LEBIH COMPACT
+                        ===================================== */
+
+                        /* Lebarkan modal Create / Edit / View ke samping */
+                        .fi-modal .fi-modal-window,
+                        .fi-modal-window {
+                            box-sizing: border-box !important;
+                            width: 850px !important;
+                            min-width: min(850px, calc(100vw - 2rem)) !important;
+                            max-width: calc(100vw - 2rem) !important;
+                            flex: 0 1 850px !important;
+                        }
+
+                        /* Paksa elemen dialog di dalam modal mengikuti wrapper */
+                        .fi-modal .fi-modal-window > div,
+                        .fi-modal-window > div {
+                            max-width: 100% !important;
+                        }
+
+                        /* Pastikan isi modal mengikuti lebar panel */
+                        .fi-modal-window .fi-modal-content,
+                        .fi-modal .fi-modal-window .fi-modal-content {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                        }
+
+                        /* Isi modal mengikuti lebar jendela */
+                        .fi-modal-window .fi-modal-content {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                        }
+
+                        /* Kurangi padding bagian konten modal */
+                        .fi-modal-window .fi-modal-content > * {
+                            padding: 12px !important;
+                        }
+
+                        /* Rapatkan jarak antar komponen form */
+                        .fi-modal-window .fi-fo-component-ctn {
+                            row-gap: 10px !important;
+                            column-gap: 12px !important;
+                        }
+
+                        /* Kurangi padding section form */
+                        .fi-modal-window .fi-section-content {
+                            padding: 12px !important;
+                        }
+
+                        /* Ukuran modal tetap responsif di layar kecil */
+                        @media (max-width: 640px) {
+                            .fi-modal-window,
+                            .fi-modal .fi-modal-window {
+                                width: calc(100vw - 1rem) !important;
+                                min-width: 0 !important;
+                                max-width: calc(100vw - 1rem) !important;
+                                flex: 0 1 calc(100vw - 1rem) !important;
+                            }
+                        }
+
+                        /* =====================================
+                           PERBAIKAN LAYOUT TABEL
+                           Tabel mengikuti lebar card dan teks panjang
+                           membungkus di dalam kolom, bukan melebarkan tabel.
+                        ===================================== */
+
+                        .pemesanan-table .fi-ta-content,
+                        .users-table .fi-ta-content,
+                        .pihak-penerima-table .fi-ta-content,
+                        .paket-wisata-table .fi-ta-content,
+                        .layanan-table .fi-ta-content,
+                        .indikator-sdgs-table .fi-ta-content,
+                        .rekening-table .fi-ta-content,
+                        .jadwal-kunjungan-table .fi-ta-content,
+                        .wisatawan-table .fi-ta-content,
+                        .pengukuran-sdgs-table .fi-ta-content,
+                        .pembayaran-table .fi-ta-content,
+                        .pembagian-pendapatan-table .fi-ta-content {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            overflow-x: hidden !important;
+                        }
+
+                        .pemesanan-table table.fi-ta-table,
+                        .users-table table.fi-ta-table,
+                        .pihak-penerima-table table.fi-ta-table,
+                        .paket-wisata-table table.fi-ta-table,
+                        .layanan-table table.fi-ta-table,
+                        .indikator-sdgs-table table.fi-ta-table,
+                        .rekening-table table.fi-ta-table,
+                        .jadwal-kunjungan-table table.fi-ta-table,
+                        .wisatawan-table table.fi-ta-table,
+                        .pengukuran-sdgs-table table.fi-ta-table,
+                        .pembayaran-table table.fi-ta-table,
+                        .pembagian-pendapatan-table table.fi-ta-table {
+                            width: 100% !important;
+                            min-width: 100% !important;
+                            max-width: 100% !important;
+                            table-layout: auto !important;
+                        }
+
+                        .pemesanan-table .fi-ta-table th,
+                        .pemesanan-table .fi-ta-table td,
+                        .users-table .fi-ta-table th,
+                        .users-table .fi-ta-table td,
+                        .pihak-penerima-table .fi-ta-table th,
+                        .pihak-penerima-table .fi-ta-table td,
+                        .paket-wisata-table .fi-ta-table th,
+                        .paket-wisata-table .fi-ta-table td,
+                        .layanan-table .fi-ta-table th,
+                        .layanan-table .fi-ta-table td,
+                        .indikator-sdgs-table .fi-ta-table th,
+                        .indikator-sdgs-table .fi-ta-table td,
+                        .rekening-table .fi-ta-table th,
+                        .rekening-table .fi-ta-table td,
+                        .jadwal-kunjungan-table .fi-ta-table th,
+                        .jadwal-kunjungan-table .fi-ta-table td,
+                        .wisatawan-table .fi-ta-table th,
+                        .wisatawan-table .fi-ta-table td,
+                        .pengukuran-sdgs-table .fi-ta-table th,
+                        .pengukuran-sdgs-table .fi-ta-table td,
+                        .pembayaran-table .fi-ta-table th,
+                        .pembayaran-table .fi-ta-table td,
+                        .pembagian-pendapatan-table .fi-ta-table th,
+                        .pembagian-pendapatan-table .fi-ta-table td {
+                            white-space: normal !important;
+                            overflow-wrap: anywhere !important;
+                            word-break: normal !important;
+                            min-width: 0 !important;
+                        }
+
+                        /* Kolom nomor tetap ringkas */
+                        .pemesanan-table .fi-ta-table th:first-child,
+                        .pemesanan-table .fi-ta-table td:first-child,
+                        .users-table .fi-ta-table th:first-child,
+                        .users-table .fi-ta-table td:first-child,
+                        .pihak-penerima-table .fi-ta-table th:first-child,
+                        .pihak-penerima-table .fi-ta-table td:first-child,
+                        .paket-wisata-table .fi-ta-table th:first-child,
+                        .paket-wisata-table .fi-ta-table td:first-child,
+                        .layanan-table .fi-ta-table th:first-child,
+                        .layanan-table .fi-ta-table td:first-child,
+                        .indikator-sdgs-table .fi-ta-table th:first-child,
+                        .indikator-sdgs-table .fi-ta-table td:first-child,
+                        .rekening-table .fi-ta-table th:first-child,
+                        .rekening-table .fi-ta-table td:first-child {
+                            width: 64px !important;
+                            min-width: 64px !important;
+                        }
+
+                        /* Harga, tanggal, badge, dan tombol aksi tidak pecah per karakter */
+                        .fi-ta-table .fi-ta-actions,
+                        .fi-ta-table .fi-ta-actions *,
+                        .fi-ta-table .fi-badge,
+                        .fi-ta-table time {
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                            word-break: normal !important;
+                        }
+
+                        /* Jangan biarkan isi kolom berupa kata panjang memaksa tabel melebar */
+                        .fi-ta-table .fi-ta-cell > div,
+                        .fi-ta-table .fi-ta-cell > span {
+                            min-width: 0 !important;
+                            max-width: 100% !important;
+                        }
+
+                        /* =====================================
+                           KHUSUS TABEL INDIKATOR SDGS
+                           Urutan kolom Filament:
+                           1 checkbox, 2 No., 3 Nama, 4 Deskripsi,
+                           5 Pilar, 6 Tujuan, 7 Satuan, 8 Aksi.
+                        ===================================== */
+
+                        .indikator-sdgs-table .fi-ta-content {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            overflow-x: auto !important;
+                            overflow-y: hidden !important;
+                        }
+
+                        .indikator-sdgs-table table.fi-ta-table {
+                            width: max-content !important;
+                            min-width: 100% !important;
+                            max-width: none !important;
+                            table-layout: auto !important;
+                        }
+
+                        .indikator-sdgs-table .fi-ta-table th,
+                        .indikator-sdgs-table .fi-ta-table td {
+                            white-space: normal !important;
+                            word-break: normal !important;
+                            overflow-wrap: break-word !important;
+                            vertical-align: middle !important;
+                        }
+
+                        /* Checkbox */
+                        .indikator-sdgs-table .fi-ta-table th:first-child,
+                        .indikator-sdgs-table .fi-ta-table td:first-child {
+                            width: 48px !important;
+                            min-width: 48px !important;
+                            max-width: 48px !important;
+                        }
+
+                        /* No. - dibuat ramping */
+                        .indikator-sdgs-table .fi-ta-table th:nth-child(2),
+                        .indikator-sdgs-table .fi-ta-table td:nth-child(2) {
+                            width: 55px !important;
+                            min-width: 55px !important;
+                            max-width: 55px !important;
+                            padding-left: 6px !important;
+                            padding-right: 6px !important;
+                            text-align: center !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* Nama Indikator */
+                        .indikator-sdgs-table .fi-ta-table th:nth-child(3),
+                        .indikator-sdgs-table .fi-ta-table td:nth-child(3) {
+                            width: 210px !important;
+                            min-width: 210px !important;
+                        }
+
+                        /* Deskripsi */
+                        .indikator-sdgs-table .fi-ta-table th:nth-child(4),
+                        .indikator-sdgs-table .fi-ta-table td:nth-child(4) {
+                            width: 260px !important;
+                            min-width: 260px !important;
+                        }
+
+                        /* Pilar SDGs */
+                        .indikator-sdgs-table .fi-ta-table th:nth-child(5),
+                        .indikator-sdgs-table .fi-ta-table td:nth-child(5) {
+                            width: 180px !important;
+                            min-width: 180px !important;
+                        }
+
+                        /* Tujuan SDGs */
+                        .indikator-sdgs-table .fi-ta-table th:nth-child(6),
+                        .indikator-sdgs-table .fi-ta-table td:nth-child(6) {
+                            width: 200px !important;
+                            min-width: 200px !important;
+                        }
+
+                        /* Satuan */
+                        .indikator-sdgs-table .fi-ta-table th:nth-child(7),
+                        .indikator-sdgs-table .fi-ta-table td:nth-child(7) {
+                            width: 130px !important;
+                            min-width: 130px !important;
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                        }
+
+                        /* Aksi tidak boleh terpecah */
+                        .indikator-sdgs-table .fi-ta-actions,
+                        .indikator-sdgs-table .fi-ta-actions * {
+                            white-space: nowrap !important;
+                            word-break: normal !important;
+                            overflow-wrap: normal !important;
+                        }
+
+
+                        /* =====================================
+                           JARAK KOLOM TABEL LAYANAN
+                        ===================================== */
+
+                        .layanan-table .fi-ta-header-cell,
+                        .layanan-table .fi-ta-cell {
+                            padding-left: 18px !important;
+                            padding-right: 18px !important;
+                        }
+
+                        /* Jarak antar tombol View, Edit, dan Delete */
+                        .layanan-table .fi-ta-actions {
+                            display: flex !important;
+                            align-items: center !important;
+                            gap: 10px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* =====================================
+                           LAYOUT KHUSUS TABEL LAYANAN
+                           Jaga lebar kolom agar teks tidak pecah
+                           per huruf ketika jarak kolom ditambah.
+                        ===================================== */
+
+                        .layanan-table .fi-ta-content {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            overflow-x: auto !important;
+                            overflow-y: hidden !important;
+                        }
+
+                        .layanan-table table.fi-ta-table {
+                            width: max-content !important;
+                            min-width: 100% !important;
+                            max-width: none !important;
+                            table-layout: auto !important;
+                        }
+
+                        .layanan-table .fi-ta-table th {
+                            white-space: nowrap !important;
+                            word-break: normal !important;
+                            overflow-wrap: normal !important;
+                            padding-left: 14px !important;
+                            padding-right: 14px !important;
+                        }
+
+                        .layanan-table .fi-ta-table td {
+                            padding-left: 14px !important;
+                            padding-right: 14px !important;
+                            vertical-align: middle !important;
+                            word-break: normal !important;
+                            overflow-wrap: normal !important;
+                        }
+
+                        /* Checkbox */
+                        .layanan-table .fi-ta-table th:first-child,
+                        .layanan-table .fi-ta-table td:first-child {
+                            width: 48px !important;
+                            min-width: 48px !important;
+                            max-width: 48px !important;
+                        }
+
+                        /* Nomor */
+                        .layanan-table .fi-ta-table th:nth-child(2),
+                        .layanan-table .fi-ta-table td:nth-child(2) {
+                            width: 55px !important;
+                            min-width: 55px !important;
+                            max-width: 55px !important;
+                            text-align: center !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* Nama layanan */
+                        .layanan-table .fi-ta-table th:nth-child(3),
+                        .layanan-table .fi-ta-table td:nth-child(3) {
+                            min-width: 190px !important;
+                            width: 190px !important;
+                        }
+
+                        .layanan-table .fi-ta-table td:nth-child(3) {
+                            white-space: normal !important;
+                            overflow-wrap: break-word !important;
+                        }
+
+                        /* Harga */
+                        .layanan-table .fi-ta-table th:nth-child(4),
+                        .layanan-table .fi-ta-table td:nth-child(4) {
+                            min-width: 115px !important;
+                            width: 115px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* Satuan harga */
+                        .layanan-table .fi-ta-table th:nth-child(5),
+                        .layanan-table .fi-ta-table td:nth-child(5) {
+                            min-width: 140px !important;
+                            width: 140px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* Kategori layanan */
+                        .layanan-table .fi-ta-table th:nth-child(6),
+                        .layanan-table .fi-ta-table td:nth-child(6) {
+                            min-width: 200px !important;
+                            width: 200px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* Aksi */
+                        .layanan-table .fi-ta-table th:last-child,
+                        .layanan-table .fi-ta-table td:last-child {
+                            min-width: 190px !important;
+                            width: 190px !important;
+                            white-space: nowrap !important;
+                        }
+
+                        /* =====================================
+                           WARNA TABEL MITRA - SAMA DENGAN JADWAL KUNJUNGAN
+                        ===================================== */
+                        .mitra-table thead,
+                        .mitra-table thead tr,
+                        .mitra-table thead th,
+                        .mitra-table .fi-ta-header-cell {
+                            background: #278A7F !important;
+                            background-image: none !important;
+                            border-color: #20776F !important;
+                        }
+
+                        .mitra-table thead th,
+                        .mitra-table thead th *,
+                        .mitra-table .fi-ta-header-cell,
+                        .mitra-table .fi-ta-header-cell * {
+                            color: #FFFFFF !important;
+                            font-weight: 600 !important;
+                        }
+
+                        .mitra-table .fi-ta-row {
+                            background: rgba(255, 255, 255, 0.94) !important;
+                            transition: background 0.2s ease, box-shadow 0.2s ease !important;
+                        }
+
+                        .mitra-table .fi-ta-row:nth-child(even) {
+                            background: linear-gradient(90deg, #F1F7EB 0%, #EFF7F7 58%, #F4F0F8 100%) !important;
+                        }
+
+                        .mitra-table .fi-ta-row:hover {
+                            background: linear-gradient(90deg, #E5F0D9 0%, #DDF0EF 58%, #E9E1F2 100%) !important;
+                        }
+
+                        .mitra-table .fi-ta-cell {
+                            border-color: #DCE7E4 !important;
+                            background-color: transparent !important;
+                        }
+
+                        /* =====================================
+                           PERBAIKAN KHUSUS TABEL PEMESANAN
+                           Pertahankan lebar kolom agar judul dan isi
+                           tidak terpotong menjadi satu huruf per baris.
+                        ===================================== */
+                        .pemesanan-table .fi-ta-content {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            overflow-x: auto !important;
+                            overflow-y: hidden !important;
+                        }
+
+                        .pemesanan-table table.fi-ta-table {
+                            width: max-content !important;
+                            min-width: 1200px !important;
+                            max-width: none !important;
+                            table-layout: auto !important;
+                        }
+
+                        .pemesanan-table .fi-ta-table th,
+                        .pemesanan-table .fi-ta-table td {
+                            min-width: max-content !important;
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                            word-break: normal !important;
+                        }
+
+                        .pemesanan-table .fi-ta-table th > *,
+                        .pemesanan-table .fi-ta-table td > *,
+                        .pemesanan-table .fi-ta-table .fi-ta-text {
+                            max-width: none !important;
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
+                            word-break: normal !important;
                         }
 
                     </style>

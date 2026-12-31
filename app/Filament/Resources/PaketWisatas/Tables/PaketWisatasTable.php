@@ -17,6 +17,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\TextColumn;
@@ -25,7 +26,6 @@ use Illuminate\Support\Facades\DB;
 
 class PaketWisatasTable
 {
-
     private static function getLayananPerKategori(PaketWisata $record): array
     {
         $details = DB::table('detail_paket_wisata')
@@ -153,7 +153,6 @@ class PaketWisatasTable
                     )
                     ->sortable(),
 
-
                 TextColumn::make('durasi')
                     ->label('Durasi')
                     ->suffix(' Hari')
@@ -254,6 +253,7 @@ class PaketWisatasTable
                             ]),
 
                     ]),
+
                 EditAction::make()
                     ->label('Edit')
                     ->modalHeading('Edit Paket Wisata')
@@ -274,7 +274,6 @@ class PaketWisatasTable
                         ];
                     })
 
-   
                     ->schema([
 
                         Section::make('Informasi Paket')
@@ -324,7 +323,6 @@ class PaketWisatasTable
                                     ->columnSpanFull(),
 
                             ]),
-
 
                         Section::make('Layanan dalam Paket Wisata')
                             ->icon('heroicon-o-clipboard-document-list')
@@ -432,10 +430,22 @@ class PaketWisatasTable
 
                             return $record;
                         });
-                    }),
+                    })
+                    ->successNotification(
+                        Notification::make()
+                            ->success()
+                            ->title('Berhasil')
+                            ->body('Data berhasil diperbarui.')
+                    ),
 
                 DeleteAction::make()
-                    ->label('Delete'),
+                    ->label('Delete')
+                        ->successNotificationTitle('Berhasil Dihapus')
+                        ->successNotification(
+                    Notification::make()
+                        ->success()
+                        ->title('Berhasil Dihapus')
+                        ->body('Data berhasil dihapus.')),
 
             ])
 
