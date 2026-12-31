@@ -177,6 +177,15 @@ class RekeningForm
                     TextInput::make('nomor_rekening')
                         ->label('Nomor Rekening')
                         ->placeholder('Masukkan nomor rekening')
+                        ->tel()
+                        ->extraInputAttributes([
+                            'inputmode' => 'numeric',
+                        ])
+                        ->helperText('Masukkan angka saja. Huruf dan karakter lain tidak diperbolehkan.')
+                        ->rule('regex:/^[0-9]+$/')
+                        ->validationMessages([
+                            'regex' => 'Nomor rekening hanya boleh berisi angka.',
+                        ])
                         ->required(fn (Get $get) => $get('nama_bank') !== 'QRIS')
                         ->visible(fn (Get $get) => $get('nama_bank') !== 'QRIS')
                         ->maxLength(50),

@@ -969,9 +969,9 @@ class AdminPanelProvider extends PanelProvider
                         }
 
                         /* =====================================
-                           PERBAIKAN LAYOUT TABEL
-                           Tabel mengikuti lebar card dan teks panjang
-                           membungkus di dalam kolom, bukan melebarkan tabel.
+                           PERBAIKAN RESPONSIVE TABEL
+                           Desktop tetap normal, layar kecil dapat scroll
+                           horizontal dan teks tidak terpotong per karakter.
                         ===================================== */
 
                         .pemesanan-table .fi-ta-content,
@@ -986,9 +986,12 @@ class AdminPanelProvider extends PanelProvider
                         .pengukuran-sdgs-table .fi-ta-content,
                         .pembayaran-table .fi-ta-content,
                         .pembagian-pendapatan-table .fi-ta-content {
+                            display: block !important;
                             width: 100% !important;
                             max-width: 100% !important;
-                            overflow-x: hidden !important;
+                            overflow-x: auto !important;
+                            overflow-y: hidden !important;
+                            -webkit-overflow-scrolling: touch !important;
                         }
 
                         .pemesanan-table table.fi-ta-table,
@@ -1003,9 +1006,9 @@ class AdminPanelProvider extends PanelProvider
                         .pengukuran-sdgs-table table.fi-ta-table,
                         .pembayaran-table table.fi-ta-table,
                         .pembagian-pendapatan-table table.fi-ta-table {
-                            width: 100% !important;
+                            width: max-content !important;
                             min-width: 100% !important;
-                            max-width: 100% !important;
+                            max-width: none !important;
                             table-layout: auto !important;
                         }
 
@@ -1033,10 +1036,11 @@ class AdminPanelProvider extends PanelProvider
                         .pembayaran-table .fi-ta-table td,
                         .pembagian-pendapatan-table .fi-ta-table th,
                         .pembagian-pendapatan-table .fi-ta-table td {
-                            white-space: normal !important;
-                            overflow-wrap: anywhere !important;
+                            white-space: nowrap !important;
+                            overflow-wrap: normal !important;
                             word-break: normal !important;
-                            min-width: 0 !important;
+                            min-width: max-content !important;
+                            vertical-align: middle !important;
                         }
 
                         /* Kolom nomor tetap ringkas */
@@ -1058,7 +1062,7 @@ class AdminPanelProvider extends PanelProvider
                             min-width: 64px !important;
                         }
 
-                        /* Harga, tanggal, badge, dan tombol aksi tidak pecah per karakter */
+                        /* Harga, tanggal, badge, dan tombol aksi tidak pecah */
                         .fi-ta-table .fi-ta-actions,
                         .fi-ta-table .fi-ta-actions *,
                         .fi-ta-table .fi-badge,
@@ -1068,11 +1072,10 @@ class AdminPanelProvider extends PanelProvider
                             word-break: normal !important;
                         }
 
-                        /* Jangan biarkan isi kolom berupa kata panjang memaksa tabel melebar */
                         .fi-ta-table .fi-ta-cell > div,
                         .fi-ta-table .fi-ta-cell > span {
-                            min-width: 0 !important;
-                            max-width: 100% !important;
+                            min-width: max-content !important;
+                            max-width: none !important;
                         }
 
                         /* =====================================

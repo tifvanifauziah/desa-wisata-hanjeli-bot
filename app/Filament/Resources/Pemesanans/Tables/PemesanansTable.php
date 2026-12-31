@@ -41,6 +41,7 @@ class PemesanansTable
             ->columns([
                 TextColumn::make('id_pemesanan')
                     ->label('No.')
+                    ->sortable()
                     ->rowIndex(),
 
                 TextColumn::make('wisatawan.nama')
