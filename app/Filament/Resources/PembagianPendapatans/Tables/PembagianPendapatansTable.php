@@ -30,14 +30,21 @@ class PembagianPendapatansTable
 
                 TextColumn::make('id_pembagian')
                     ->label('No.')
+                    ->width('60px')
+                    ->alignCenter()
+                    ->wrap(false)
                     ->rowIndex(),
 
                 TextColumn::make('pembayaran.id_pembayaran')
                     ->label('ID Pembayaran')
+                    ->width('130px')
+                    ->wrap(false)
                     ->sortable(),
 
                 TextColumn::make('periode')
                     ->label('Periode')
+                    ->width('140px')
+                    ->wrap(false)
                     ->formatStateUsing(function ($state) {
                         if (! $state) {
                             return '-';
@@ -56,6 +63,8 @@ class PembagianPendapatansTable
 
                 TextColumn::make('total_pendapatan')
                     ->label('Total Pendapatan')
+                    ->width('175px')
+                    ->wrap(false)
                     ->formatStateUsing(fn ($state) => 'Rp ' . number_format(
                         (float) $state,
                         0,
@@ -66,6 +75,8 @@ class PembagianPendapatansTable
 
                 TextColumn::make('total_alokasi')
                     ->label('Total Alokasi')
+                    ->width('160px')
+                    ->wrap(false)
                     ->state(fn ($record) => $record->detailPembagianPendapatan
                         ->sum('nominal_bagian')
                     )
@@ -79,6 +90,8 @@ class PembagianPendapatansTable
 
                 TextColumn::make('sisa_alokasi')
                     ->label('Sisa Alokasi')
+                    ->width('160px')
+                    ->wrap(false)
                     ->state(function ($record) {
                         $totalPendapatan = (float) $record->total_pendapatan;
 
@@ -97,6 +110,8 @@ class PembagianPendapatansTable
 
                 TextColumn::make('tanggal_perhitungan')
                     ->label('Tanggal Perhitungan')
+                    ->width('175px')
+                    ->wrap(false)
                     ->formatStateUsing(fn ($state) =>
                         $state
                             ? Carbon::parse($state)

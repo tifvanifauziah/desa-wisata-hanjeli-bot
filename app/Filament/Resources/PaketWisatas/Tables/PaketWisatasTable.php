@@ -130,19 +130,26 @@ class PaketWisatasTable
 
                 TextColumn::make('id_paket')
                     ->label('No.')
+                    ->width('55px')
                     ->rowIndex(),
 
                 TextColumn::make('nama_paket')
                     ->label('Nama Paket Wisata')
+                    ->width('170px')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('deskripsi')
                     ->label('Deskripsi')
+                    ->width('180px')
+                    ->wrap()
                     ->limit(50),
 
                 TextColumn::make('harga')
                     ->label('Harga Paket per Orang')
+                    ->width('155px')
+                    ->wrap()
                     ->formatStateUsing(
                         fn ($state) => 'Rp ' . number_format(
                             (float) $state,
@@ -155,11 +162,14 @@ class PaketWisatasTable
 
                 TextColumn::make('durasi')
                     ->label('Durasi')
+                    ->width('95px')
                     ->suffix(' Hari')
                     ->sortable(),
 
                 TextColumn::make('fasilitas')
                     ->label('Fasilitas')
+                    ->width('200px')
+                    ->wrap()
                     ->limit(50),
 
             ])
